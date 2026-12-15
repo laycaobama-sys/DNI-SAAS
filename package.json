@@ -11,7 +11,7 @@
   "scripts": {
     "dev": "pnpm --filter @dni/web build && pnpm --filter @dni/api dev",
     "dev:web": "pnpm --filter @dni/web dev",
-    "build": "pnpm -r build",
+    "build": "pnpm --filter @dni/web build && pnpm -r --filter \"!@dni/web\" build",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
     "test": "vitest run",
