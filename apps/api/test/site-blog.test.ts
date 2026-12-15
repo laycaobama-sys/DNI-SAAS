@@ -51,6 +51,8 @@ describe("public blog and dynamic sitemap", () => {
     expect(blog.json).toContain("Qué vas a encontrar aquí");
     expect(blog.json).not.toContain('content="noindex"');
     for (const p of ["/", "/blog", "/legal/privacidad", "/legal/aviso-legal", "/legal/condiciones", "/legal/eliminacion-datos"]) expect(map.json).toContain(`<loc>http://localhost:8787${p}</loc>`);
+    // Every page with its own HTML file says when it last changed.
+    expect(map.json).toMatch(/\/legal\/privacidad<\/loc><lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
     expect((await anon.get("/blog/no-existe")).status).toBe(404);
     expect((await anon.get("/blog/feed.xml")).json).toContain("<rss version=\"2.0\">");
   });

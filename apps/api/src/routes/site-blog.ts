@@ -6,6 +6,7 @@ import { auditStmt } from "../lib/audit";
 import { ApiError, assertUuid, notFound, parseBody } from "../lib/http";
 import { SITE_SECURITY_HEADERS } from "../lib/site-headers";
 import { nowIso, uuid } from "../lib/util";
+import { SITE_DATES } from "../lib/site-dates";
 import { requireScope } from "../middleware";
 
 /**
@@ -212,8 +213,12 @@ export function registerPublicBlog(app: Hono<AppEnv>) {
     const origin = c.env.APP_ORIGIN.replace(/\/$/, "");
     const { results } = await publishedPosts(c.env.DB, 5000);
     const latest = results[0]?.updated_at;
+    const lastmod = (p: string) => {
+      const day = p === "/blog" ? latest?.slice(0, 10) : SITE_DATES[p];
+      return day ? `<lastmod>${day}</lastmod>` : "";
+    };
     const urls = [
-      ...SITE_PAGES.map((p) => `  <url><loc>${origin}${p}</loc>${p === "/blog" && latest ? `<lastmod>${latest.slice(0, 10)}</lastmod>` : ""}</url>`),
+      ...SITE_PAGES.map((p) => `  <url><loc>${origin}${p}</loc>${lastmod(p)}</url>`),
       ...results.map((p) => `  <url><loc>${origin}/blog/${esc(p.slug)}</loc><lastmod>${p.updated_at.slice(0, 10)}</lastmod></url>`),
     ];
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
