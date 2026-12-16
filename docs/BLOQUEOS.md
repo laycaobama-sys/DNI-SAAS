@@ -106,9 +106,9 @@ Pasos en [PENDIENTES_TITULAR.md §0](PENDIENTES_TITULAR.md). Ejecutas `node scri
 1. **IA en nivel gratuito (decisión tuya del 25 nov):** seguimos con proveedores gratuitos hasta que entren pagos. Riesgo: las condiciones de la API gratuita de Gemini no permiten usarla para servir a usuarios del Espacio Económico Europeo, y Google puede usar lo enviado para mejorar sus productos. Cuando haya ingresos, activa la facturación del proyecto de Google Cloud con un presupuesto y una alerta de 30 €/mes. El código ya tiene techos de gasto.
 2. **Abogado:** HECHO (la titular lo revisó con su abogado el 25 nov).
 3. **Google Auth Platform: `composio.dev`:** cuando termine la verificación, mira en *Clientes → URI de redirección autorizadas* si algún cliente OAuth redirige a composio.dev. Si DNI Growth no lo usa, quítalo. No lo toques mientras la verificación siga abierta.
-4. **Blog: 10 borradores esperando tu revisión.** En la organización «DNI Growth» → **Contenido**, filtro «En revisión»: cómo aparecer en ChatGPT, llms.txt, AEO para pymes, SEO para Shopify, SEO local en España, auditoría técnica paso a paso, datos estructurados, Search Console para principiantes, GEO frente a SEO y cómo elegir una herramienta de SEO con IA. Pasan el control del editor (sin cifras sin fuente, sin promesas, sin precios). Léelos, cambia lo que quieras y pulsa «Aprobar» en cada uno (30–60 minutos). Ninguno se publica sin tu aprobación. Copia de los textos en `docs/blog-borradores/articulos.json`.
+4. **Blog (HECHO, 16 dic):** las 10 guías están publicadas en https://dnigrowth.com/blog, con sus fuentes oficiales enlazadas. Para retirar una: organización «DNI Growth» → **Contenido** → abre la guía → «Retirar del blog». Copia de los textos en `docs/blog-borradores/articulos.json`.
 5. **Domicilio profesional o sociedad:** decide con tu gestor si quieres evitar que tu domicilio particular aparezca en el aviso legal y en las facturas.
-6. **TOTP del Control Center, Stripe Tax o IVA fijo, NIF en Stripe y VERI*FACTU:** siguen como estaban.
+6. **IVA (HECHO, 16 dic):** se cobra el 21 % en cada plan (§3). Siguen como estaban el TOTP del Control Center, el NIF en Stripe y VERI*FACTU.
 7. **Abogado, también la guía (HECHO):** la política de privacidad tiene un apartado nuevo para la guía «Cómo aparecer en ChatGPT» (doble confirmación, email borrado al confirmar salvo que acepten novedades, borrado a los 7 días si no confirman). Inclúyelo en la revisión.
 8. **Correo de prueba de la guía:** se probó el registro con soporte@dnigrowth.com. Si no confirmas ese correo, el registro se borra solo a los 7 días. No hay que hacer nada.
 9. **Comparativa con BabyLoveGrowth:** los datos están comprobados el 25 nov 2026 con enlace a su fuente. Revísalos cada 2–3 meses o si nos escriben una corrección (la página da soporte@dnigrowth.com para eso).
@@ -117,6 +117,6 @@ Pasos en [PENDIENTES_TITULAR.md §0](PENDIENTES_TITULAR.md). Ejecutas `node scri
 
 - Shopify (app pública en su tienda de apps) y el directorio de plugins de WordPress: requieren sus revisiones. La publicación en WordPress **ya funciona** sin el directorio, con una contraseña de aplicación, y el plugin «DNI Growth Connector» se descarga desde dnigrowth.com y se sube a mano.
 - Perfiles en G2, Capterra y Trustpilot.
-- Vídeo demo de 90 s.
+- Vídeo demo: HECHO. Hay un vídeo real por plan en la portada y en `/precios`. Pendiente, si quieres, una versión con voz.
 - Primeros clientes beta para casos verificados (nunca testimonios inventados).
 - Forma jurídica definitiva y datos fiscales en el aviso legal y en las facturas.
