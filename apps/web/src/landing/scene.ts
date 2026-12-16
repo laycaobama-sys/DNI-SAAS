@@ -8,13 +8,13 @@
 const COLS = 132;
 const ROWS = 74;
 
-const VERT = `
+export const VERT = `
 attribute vec2 p;
 uniform float t;
 uniform vec2 m;
 uniform float a;
 uniform float dpr;
-uniform float lines;
+uniform mediump float lines; // shared with FRAG: same precision in both, or real graphics cards refuse to link
 varying vec4 c;
 float h21(vec2 v){ v = fract(v * vec2(123.34, 456.21)); v += dot(v, v + 45.32); return fract(v.x * v.y); }
 void main(){
@@ -44,7 +44,7 @@ void main(){
   else { c = vec4(mix(col, vec3(1.0), spark * 0.65), min(1.0, alpha + spark)); }
   gl_PointSize = (1.5 + peak * 1.5 + spark * 5.0) * dpr * 2.4 / depth;
 }`;
-const FRAG = `
+export const FRAG = `
 precision mediump float;
 varying vec4 c;
 uniform float lines;
