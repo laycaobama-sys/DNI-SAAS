@@ -8,7 +8,7 @@ import { buildPublicAuditResult, META_GRAPH_VERSION, runSeoRules } from "@dni/co
 import type { Deps, Env } from "../env";
 import { crawlSite } from "../jobs/crawl";
 import { emailHtml, sendMail } from "./mail";
-import { getSetting, setSetting } from "./stripe";
+import { getSetting, probeCheckouts, setSetting } from "./stripe";
 import { log, nowIso } from "./util";
 
 export interface CheckDef {
@@ -22,7 +22,7 @@ export const STATUS_CHECKS: CheckDef[] = [
   { key: "api", label: "Aplicación y base de datos", description: "La API responde y la base de datos acepta consultas." },
   { key: "audit", label: "Auditoría gratuita", description: "Una auditoría de prueba de una página propia termina con resultado (cada hora)." },
   { key: "jobs", label: "Trabajos en segundo plano", description: "Análisis, sincronizaciones y auditorías no se quedan atascados en la cola." },
-  { key: "payments", label: "Pagos (Stripe)", description: "Los avisos de Stripe llegan y se procesan sin errores." },
+  { key: "payments", label: "Pagos (Stripe)", description: "Las páginas de pago de cada plan se abren con su importe e IVA, y los avisos de Stripe se procesan sin errores." },
   { key: "google", label: "Search Console y Analytics", description: "Las sincronizaciones diarias con Google terminan sin errores." },
   { key: "email", label: "Correo", description: "Los correos de la plataforma salen sin quedarse atascados." },
   { key: "backup", label: "Copias de seguridad", description: "Hay una copia de la base de datos de las últimas 26 horas." },
@@ -87,7 +87,9 @@ async function runCheck(key: string, env: Env, deps: Deps, last: Map<string, { o
         const lastEvt = await db.prepare("SELECT MAX(received_at) AS at FROM webhook_events WHERE provider = 'stripe'").first<{ at: string | null }>();
         const n = failed?.n ?? 0;
         const when = lastEvt?.at ? `Último aviso de Stripe: ${lastEvt.at.slice(0, 16).replace("T", " ")} UTC.` : "Aún no ha llegado ningún aviso de Stripe.";
-        return { ok: n === 0, detail: n === 0 ? when : `${n} aviso(s) de Stripe con error en 24 h. ${when}` };
+        const pages = await probeCheckouts(env, deps);
+        const events = n === 0 ? when : `${n} aviso(s) de Stripe con error en 24 h. ${when}`;
+        return { ok: n === 0 && pages?.ok !== false, detail: pages ? `${pages.detail} ${events}` : events };
       });
     case "google":
       return timed(async () => {

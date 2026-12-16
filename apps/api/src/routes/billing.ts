@@ -22,7 +22,7 @@ import { ApiError, parseBody } from "../lib/http";
 import { emailHtml, mailMode, sendMail } from "../lib/mail";
 import { trackEvent, trackFromRequest } from "../lib/product-events";
 import { rateLimit } from "../lib/ratelimit";
-import { accountStatus, billingAccess, billingFlag, getSetting, setSetting, stripeApi, StripeApiError, stripeMode, stripeReady, taxConfig, webhookSecrets, webhooksAcceptedAsync, type BillingAccess } from "../lib/stripe";
+import { accountStatus, billingAccess, billingFlag, checkoutParams, getSetting, setSetting, stripeApi, StripeApiError, stripeMode, stripeReady, taxConfig, webhookSecrets, webhooksAcceptedAsync, type BillingAccess } from "../lib/stripe";
 import { log, monthKey, nowIso, uuid } from "../lib/util";
 import { isPlatformAdmin, requireScope } from "../middleware";
 
@@ -189,30 +189,8 @@ billing.post("/billing/checkout", requireScope("billing:manage"), async (c) => {
   const user = c.get("user")!;
   const openCheckout = (customerId: string | null) =>
     stripeApi<{ id: string; url: string }>(c.env, c.get("deps"), "POST", "/checkout/sessions", {
-      mode: "subscription",
-      "line_items[0][price]": priceId,
-      "line_items[0][quantity]": 1,
-      // Fixed VAT goes on the subscription, not on the line: it survives a plan change made in the portal.
-      // (Stripe no longer accepts `dynamic_tax_rates`: it answers 400 and nobody could pay.)
-      ...(tax.mode === "automatic" ? { "automatic_tax[enabled]": true } : tax.taxRateId ? { "subscription_data[default_tax_rates][0]": tax.taxRateId } : {}),
-      success_url: `${c.env.APP_ORIGIN}/app/o/${t.orgId}/billing?checkout=success`,
-      cancel_url: `${c.env.APP_ORIGIN}/app/o/${t.orgId}/billing?checkout=cancel`,
-      client_reference_id: t.orgId,
+      ...checkoutParams(c.env, { priceId, trialDays, tax, orgId: t.orgId, planCode, interval }),
       ...(customerId ? { customer: customerId, "customer_update[address]": "auto", "customer_update[name]": "auto" } : { customer_email: user.email }),
-      locale: "es",
-      allow_promotion_codes: true,
-      billing_address_collection: "required",
-      "tax_id_collection[enabled]": true,
-      payment_method_collection: "always",
-      "custom_text[submit][message]": trialDays
-        ? `Prueba gratis de ${trialDays} días: no se cobra nada hoy. Te avisaremos por email antes del primer cobro y puedes cancelar en un clic desde DNI Growth.`
-        : "Aceptaste las condiciones de contratación en DNI Growth. Puedes cancelar cuando quieras desde la app; el acceso sigue hasta el final del periodo pagado.",
-      "metadata[organization_id]": t.orgId,
-      "metadata[plan_code]": planCode,
-      "metadata[interval]": interval,
-      "subscription_data[metadata][organization_id]": t.orgId,
-      "subscription_data[metadata][plan_code]": planCode,
-      ...(trialDays ? { "subscription_data[trial_period_days]": trialDays, "subscription_data[trial_settings][end_behavior][missing_payment_method]": "cancel" } : {}),
     }, `checkout:${t.orgId}:${planCode}:${interval}:${customerId ? "c" : "n"}:${Math.floor(Date.now() / 600_000)}`);
   const session = await openCheckout(sub?.provider_customer_id ?? null)
     .catch((e: unknown) => {

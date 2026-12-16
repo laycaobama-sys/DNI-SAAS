@@ -5,7 +5,7 @@
 import { hmacSha256Hex, MODULE_MIN_PLAN, PLAN_OFFERS, planIncludes } from "@dni/core";
 import { describe, expect, it } from "vitest";
 import { createHarness } from "./helpers";
-import { RETENTION_COUPON_NAME, WEBHOOK_EVENTS, maybeAutoSyncStripe, productNameFor, stripeApi } from "../src/lib/stripe";
+import { RETENTION_COUPON_NAME, WEBHOOK_EVENTS, maybeAutoSyncStripe, probeCheckouts, productNameFor, stripeApi } from "../src/lib/stripe";
 import { billingMaintenance, reconcileStripe } from "../src/routes/billing";
 
 const WHSEC = "whsec_fixture_secret";
@@ -135,7 +135,13 @@ function fakeStripe() {
     // Like the real API: a parameter it no longer knows is a 400, not something it ignores.
     if (method === "POST" && path === "/checkout/sessions" && [...params.keys()].some((k) => k.includes("dynamic_tax_rates")))
       return Response.json({ error: { code: "parameter_unknown", param: "line_items[0][dynamic_tax_rates]" } }, { status: 400 });
-    if (method === "POST" && path === "/checkout/sessions") return Response.json({ id: `cs_test_${++n}`, url: `https://checkout.stripe.com/c/pay/cs_test_${n}` });
+    if (method === "POST" && path === "/checkout/sessions") {
+      const price = prices.find((p) => p.id === params.get("line_items[0][price]"));
+      const net = params.get("subscription_data[trial_period_days]") ? 0 : (price?.unit_amount ?? 0);
+      const vat = params.get("subscription_data[default_tax_rates][0]") ? Math.round(net * 0.21) : 0;
+      return Response.json({ id: `cs_test_${++n}`, url: `https://checkout.stripe.com/c/pay/cs_test_${n}`, amount_subtotal: net, amount_total: net + vat, total_details: { amount_tax: vat } });
+    }
+    if (method === "POST" && /^\/checkout\/sessions\/[^/]+\/expire$/.test(path)) return Response.json({ id: path.split("/")[3], status: "expired" });
     if (method === "POST" && path === "/billing_portal/sessions") return Response.json({ url: "https://billing.stripe.com/p/session/test_123" });
     return Response.json({ error: { code: "unknown" } }, { status: 404 });
   };
@@ -230,6 +236,28 @@ describe("Stripe catalogue sync (admin)", () => {
     p = await buy();
     expect(p.get("automatic_tax[enabled]")).toBe("true");
     expect(p.get("subscription_data[default_tax_rates][0]")).toBeNull();
+  });
+
+  it("the watchdog opens the 8 payment pages, checks amount and VAT, closes them and reports what fails", async () => {
+    const { h, owner, stripe } = await setup({ flag: true });
+    expect(await probeCheckouts(h.env, h.deps)).toBeNull(); // no catalogue yet
+    await owner.post("/api/v1/admin/billing/stripe/sync", {});
+    const opened = () => stripe.calls.filter((c) => c.path === "/checkout/sessions").length;
+    expect(await probeCheckouts(h.env, h.deps)).toMatchObject({ ok: true, detail: expect.stringContaining("Las 8 páginas de pago") });
+    expect(opened()).toBe(8);
+    expect(stripe.calls.filter((c) => c.path.endsWith("/expire"))).toHaveLength(8);
+    // No customer data travels, and nothing is repeated until half a day later or until what we send changes.
+    expect(stripe.calls.some((c) => c.path === "/checkout/sessions" && (c.params.has("customer_email") || c.params.has("customer")))).toBe(false);
+    expect(await probeCheckouts(h.env, h.deps)).toMatchObject({ ok: true });
+    expect(opened()).toBe(8);
+    // Without the VAT rate the pages would open, but charging less than owed: that is a failure too.
+    await h.db.prepare("DELETE FROM platform_settings WHERE k = 'stripe_tax_rate_es_test'").run();
+    const bad = await probeCheckouts(h.env, h.deps);
+    expect(bad).toMatchObject({ ok: false });
+    expect(bad!.detail).toContain("Starter mensual: IVA incorrecto");
+    // A price that no longer matches the published one is caught, and a failure is checked again every time.
+    await h.db.prepare("UPDATE plans SET price_eur_month = 59 WHERE code = 'starter'").run();
+    expect((await probeCheckouts(h.env, h.deps))!.detail).toContain("Starter mensual: importe distinto del publicado");
   });
 
   it("a price change creates a new price, moves the lookup key and archives the old one", async () => {
