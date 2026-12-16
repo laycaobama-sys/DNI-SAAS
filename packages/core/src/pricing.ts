@@ -92,6 +92,7 @@ export const PRICING_ROWS: PricingRow[] = [
   row("Publicación en tu blog o CMS", ["—", "✓", "✓", "✓", "✓"], "partial", "WordPress: se conecta con una contraseña de aplicación y publica solo lo aprobado; con el plugin gratuito también envía el título, la descripción SEO y los datos estructurados. También Ghost y un webhook firmado (Webflow a través de Make o Zapier). Shopify y Webflow directo están en desarrollo (mientras, exportación HTML/Markdown)."),
   row("Actualización de artículos que pierden tráfico", ["—", "—", "✓", "✓", "✓"], "partial", "Detecta con tu Search Console las páginas que pierden clics y prepara un borrador con su texto para actualizarlo. El cambio en tu web lo aplicas tú."),
   row("Google Search Console (solo lectura)", ["✓", "✓", "✓", "✓", "✓"]),
+  row("Clics y apariciones reales en la IA de Google", ["✓", "✓", "✓", "✓", "✓"]),
   row("Google Analytics 4 (solo lectura)", ["—", "✓", "✓", "✓", "✓"]),
   row("Visibilidad en IA (prompts en seguimiento)", ["—", "10", "30", "100", "30 por web"], "partial", "Muestreo con Gemini; ChatGPT, Claude y Perplexity se añadirán cuando estén conectados."),
   row("Correcciones técnicas en tu web", ["—", "✓", "✓", "✓", "✓"], "partial", "En WordPress, con el plugin gratuito «DNI Growth Connector»: título SEO, descripción, URL canónica, JSON-LD, texto alternativo de imágenes y llms.txt. Cada corrección la apruebas tú, queda registrada y se deshace con un clic. Todavía no se aplican solas desde la auditoría ni en otros CMS."),

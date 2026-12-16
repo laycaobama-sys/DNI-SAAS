@@ -28,8 +28,9 @@ La titular confirma que revisó con su abogado las condiciones, la garantía, la
 
 ## 3. IMPORTANTE · IVA y facturas (decisión con tu gestor)
 
-- **Hoy:** tu cuenta real tiene **Stripe Tax activo** y la plataforma lo detectó al sincronizar (2026-11-23): Stripe calcula el IVA según el país del cliente. Tiene coste (~0,5 % por cobro, sin cuota fija).
-- **Si tu gestor prefiere el IVA español del 21 % fijo** (suficiente para clientes en España): desactiva Stripe Tax en *Configuración → Impuestos* y después pulsa **Sincronizar** en *Facturación → Stripe · administración*; la plataforma crea el tipo fijo del 21 % y lo usa en los pagos nuevos.
+- **Hoy (corregido el 2026-12-16):** se aplica el **21 % fijo** de IVA español en cada pago. Stripe Tax está activo en tu cuenta, pero sin ningún país dado de alta, y así calculaba un **0 %** de IVA. No se llegó a cobrar a nadie sin IVA: no hay ninguna suscripción.
+- **DNI Directos** usa la misma cuenta. Sus precios llevan el IVA incluido; pregunta a tu gestor si también depende de ese registro. No lo hemos tocado.
+- **Si quieres vender a otros países de la UE:** da de alta España (y los demás) en *Stripe → Impuestos → Registros*. La plataforma lo detecta sola en una hora y pasa a calcular el IVA por país (~0,5 % por cobro).
 - Añade tu NIF en *Configuración → Facturas → Identificadores fiscales* para que aparezca en las facturas.
 - Pregunta a tu gestor por VERI*FACTU.
 
@@ -81,9 +82,20 @@ La cuenta antigua de Stripe (`acct_1Ucxx…`, la que no usa DNI Growth) tiene pe
 | Google OAuth (Search Console y Analytics) | ✅ guardada | 0 € | — |
 | Cifrado de datos y sal de IP | ✅ guardadas | 0 € | — |
 | Cloudflare Turnstile y PageSpeed Insights | no hacen falta hoy | 0 € | El código actual no las usa; se pedirán solo cuando una función las necesite. |
-| Anthropic, OpenAI, Perplexity | ❌ no compradas | de pago | Tu presupuesto es 0 €. El seguimiento de ChatGPT, Claude y Perplexity no se vende como disponible. |
+| **Anthropic (Claude Sonnet, IA principal)** | ⏳ **falta tu clave** | de pago, con tope de 0,50 USD al día y 10 USD al mes | El código ya está. Pasos en «6 bis». Mientras tanto responde la IA gratuita. |
+| OpenAI, Perplexity | ❌ no compradas | de pago | El seguimiento de ChatGPT y Perplexity no se vende como disponible. |
 | DataForSEO u otro de volumen de búsqueda | ❌ no comprado | de pago | Sin volumen de búsqueda licenciado no se muestran volúmenes. |
 | Google Ads (developer token) | ❌ sin solicitar | 0 € (requiere aprobación de Google) | Requiere una cuenta de administrador de Google Ads y la aprobación del token. |
+
+## 6 bis. Activar Claude Sonnet como IA principal (5 minutos)
+
+Tu plan de claude.ai y la API se pagan aparte. Los planes Max, Ultra y Team incluyen créditos mensuales de API que se reclaman en claude.ai → Configuración → Facturación. Los planes Free, Pro y Enterprise no. Míralo antes de comprar nada.
+
+1. Entra en https://platform.claude.com con tu cuenta. Comprueba en **Billing** que hay créditos.
+2. Crea una clave en https://platform.claude.com/keys/api-keys y cópiala. No la pegues en ningún chat.
+3. En la carpeta `DNI SAAS\apps\api`, ejecuta `npx.cmd wrangler secret put ANTHROPIC_API_KEY` y pégala cuando la pida. No se ve al escribirla.
+
+No hay que publicar nada más: desde ese momento Claude responde primero. Para pararlo, borra la clave o pon `CLAUDE_DAILY_BUDGET_USD` a `0`.
 
 ## 7. Vincular tu cuenta al Control Center (TOTP)
 

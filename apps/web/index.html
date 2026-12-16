@@ -72,6 +72,7 @@
             "featureList": __FEATURE_LIST__,
             "publisher": { "@id": "__SITE_URL__/#org" }
           },
+          "__DEMO_VIDEOS__",
           {
             "@type": "FAQPage",
             "mainEntity": [
@@ -88,6 +89,7 @@
     </script>
     <link rel="stylesheet" href="/src/landing/landing.css" />
     <link rel="stylesheet" href="/src/landing/pricing.css" />
+    <link rel="stylesheet" href="/src/landing/inside.css" />
   </head>
   <body>
     <a class="skip" href="#main">Saltar al contenido</a>
@@ -97,7 +99,7 @@
       </a>
       <nav aria-label="Principal">
         <ul class="nav-links">
-          <li><a href="#ya-funciona">Producto</a></li>
+          <li><a href="#por-dentro">Por dentro</a></li>
           <li><a href="#como-funciona">Cómo funciona</a></li>
           <li><a href="/precios">Precios</a></li>
           <li><a href="#faq">Preguntas</a></li>
@@ -114,6 +116,7 @@
     <main id="main">
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-gradient" data-mouse-gradient aria-hidden="true"></div>
+        <canvas class="hero-scene" data-scene aria-hidden="true"></canvas>
         <div class="hero-grain" aria-hidden="true"></div>
         <div class="hero-inner">
           <p class="eyebrow"><span class="dot" aria-hidden="true"></span> Crecimiento orgánico con IA para pymes y agencias</p>
@@ -131,8 +134,10 @@
           <p class="hero-status" data-url-status role="status" aria-live="polite"></p>
           <p class="hero-micro">Gratis y sin registro · Revisamos hasta 5 páginas públicas · No cambiamos nada</p>
         </div>
-        <a class="hero-scroll" href="#beneficios" aria-label="Seguir leyendo">↓</a>
+        <a class="hero-scroll" href="#por-dentro" aria-label="Seguir leyendo">↓</a>
       </section>
+
+      <!--DEMO:PLANS-->
 
       <section id="beneficios" class="benefits" aria-labelledby="benefits-title">
         <h2 id="benefits-title" class="sr-only">Qué consigues</h2>
@@ -156,8 +161,8 @@
         </ul>
       </section>
 
-      <section id="manifiesto" class="manifesto reveal" aria-label="Manifiesto">
-        <p>
+      <section id="manifiesto" class="manifesto" aria-label="Manifiesto">
+        <p data-read-along>
           El marketing con IA está lleno de cifras infladas y promesas de primera posición. Nosotros hacemos lo contrario:
           <mark>cada dato muestra su fuente y su fecha</mark>, cada recomendación explica por qué existe, y
           <mark>nada se publica ni se gasta sin tu permiso</mark>. Crecimiento que puedes auditar.
@@ -171,46 +176,24 @@
           <p class="lead">Además de la auditoría, esto ya funciona de punta a punta. Y te contamos sus límites.</p>
         </div>
         <div class="works-grid">
-          <article class="work reveal">
+          <article class="work reveal" data-tilt>
             <h3>Tus datos de Google, en solo lectura</h3>
-            <p>Conecta Search Console y Google Analytics con un permiso de solo lectura. Ves clics, búsquedas y visitas de tu propia cuenta, con la fecha de cada dato. Nunca cambiamos nada en tu cuenta de Google.</p>
+            <p>Conecta Search Console y Google Analytics con un permiso de solo lectura. Ves clics, búsquedas y visitas de tu propia cuenta, con la fecha de cada dato. Y también cuánta gente te llega desde las respuestas con IA de Google: no es una estimación, lo dice Google. Nunca cambiamos nada en tu cuenta de Google.</p>
             <p class="work-note">Search Console: desde el plan <span data-plan-module="search-console">Gratis</span>. Google Analytics: desde el plan <span data-plan-module="analytics">Starter</span>.</p>
-            <!-- Hueco para una captura REAL del panel. Al tenerla: añade dentro de la figura
-                 <img src="/capturas/google.webp" width="1200" height="750" alt="…" loading="lazy" decoding="async" />
-                 y quita «hidden». Nunca una imagen de relleno. -->
-            <figure class="shot" data-shot="google" hidden>
-              <figcaption>Panel de Search Console dentro de DNI Growth.</figcaption>
-            </figure>
           </article>
-          <article class="work reveal">
+          <article class="work reveal" data-tilt>
             <h3>Asesor con IA</h3>
             <p>Pregúntale qué hacer después. Responde con lo que encontró la auditoría de tu web y te enseña la página de la que sale cada dato. Si cita algo que no está en tu auditoría, te avisa para que lo compruebes.</p>
             <p class="work-note">Desde el plan <span data-plan-module="advisor">Gratis</span>, con un número de consultas al día.</p>
-            <figure class="shot" data-shot="asesor" hidden>
-              <figcaption>Respuesta del asesor con la página de origen de cada dato.</figcaption>
-            </figure>
+            <p><a class="see-plan" href="#por-dentro" data-see-plan="free">Verlo en el vídeo del plan Gratis</a></p>
           </article>
-          <article class="work reveal">
+          <article class="work reveal" data-tilt>
             <h3>Creative Studio</h3>
             <p>Crea imágenes para redes y anuncios a partir de una descripción. Cada imagen gasta créditos de tu plan y se guarda en privado en tu cuenta.</p>
             <p class="work-note">Desde el plan <span data-plan-module="creative">Growth</span>.</p>
-            <figure class="shot" data-shot="creative" hidden>
-              <figcaption>Imagen creada en Creative Studio.</figcaption>
-            </figure>
+            <p><a class="see-plan" href="#por-dentro" data-see-plan="growth">Verlo en el vídeo del plan Growth</a></p>
           </article>
         </div>
-      </section>
-
-      <!-- Vídeo demo de 90 s: oculto hasta que exista. Para activarlo, sube el MP4 (y sus subtítulos .vtt) a
-           apps/web/public/demo/ y rellena data-video-src (y data-video-captions / data-video-poster):
-           landing.ts crea el reproductor y muestra la sección. Sin vídeo no se descarga nada. -->
-      <section id="demo" class="demo" aria-labelledby="demo-title" hidden data-demo data-video-src="" data-video-poster="" data-video-captions="">
-        <div class="section-head">
-          <p class="kicker">Demo</p>
-          <h2 id="demo-title" class="h2">DNI Growth en 90 segundos.</h2>
-          <p class="lead" id="demo-desc">De la dirección de tu web a un plan y un primer borrador revisable.</p>
-        </div>
-        <figure class="demo-frame" data-demo-frame></figure>
       </section>
 
       <section id="como-funciona" class="process" aria-labelledby="proc-title">
@@ -219,17 +202,17 @@
           <h2 id="proc-title" class="h2 invert-hover">De tu web a un plan en minutos.</h2>
         </div>
         <div class="steps">
-          <article class="step reveal">
+          <article class="step reveal" data-tilt>
             <span class="step-num">1</span>
             <h3>Pega la dirección de tu web</h3>
             <p>Revisamos tu web pública como la ven Google y los asistentes con IA: páginas, títulos, enlaces y datos de tu negocio. Ves el avance en directo.</p>
           </article>
-          <article class="step reveal">
+          <article class="step reveal" data-tilt>
             <span class="step-num">2</span>
             <h3>Confirma tu marca</h3>
             <p>Te enseñamos lo que hemos encontrado, con la fuente de cada dato, y tú completas público, tono y objetivo. No inventamos precios ni clientes.</p>
           </article>
-          <article class="step reveal">
+          <article class="step reveal" data-tilt>
             <span class="step-num">3</span>
             <h3>Sigue tu plan de 30 días</h3>
             <p>Tareas ordenadas por impacto y esfuerzo, que puedes editar y descargar. Lo que necesita una conexión que aún no tienes aparece como pendiente, nunca como hecho.</p>
@@ -323,7 +306,7 @@
         <div class="section-head reveal">
           <p class="kicker">Precios</p>
           <h2 id="price-title" class="h2 invert-hover">Empieza gratis. Escala cuando lo demuestres.</h2>
-          <p class="lead">Precios en euros al mes, IVA aparte. En anual pagas 10 meses y usas 12. Sin permanencia: cancelas desde la app cuando quieras. El gasto publicitario siempre va aparte.</p>
+          <p class="lead">Precios en euros al mes, IVA aparte. Con el pago anual ahorras un 16 %. Sin permanencia: cancelas desde la app cuando quieras. El gasto publicitario siempre va aparte.</p>
         </div>
         <div class="plans plans-5">
           <!--PRICING:LANDING_PLANS-->

@@ -1,6 +1,6 @@
 import { Hono, type Context } from "hono";
 import { z } from "zod";
-import { abTest, LANDING_LIMITS, LANDING_SLUG, LandingContent, landingTemplate, type LandingContent as LC } from "@dni/core";
+import { abTest, LANDING_LIMITS, LANDING_SLUG, LandingContent, landingTemplate, planIncludes, type LandingContent as LC } from "@dni/core";
 import type { AppEnv, Env } from "../env";
 import { auditStmt } from "../lib/audit";
 import { orgPlan } from "../lib/billing";
@@ -320,6 +320,8 @@ export async function servePublicLanding(c: Context<AppEnv>): Promise<Response> 
   // Suspended or deleted organisations do not serve public pages.
   const org = await c.env.DB.prepare("SELECT id, name FROM organizations WHERE slug = ? AND status = 'active' AND deleted_at IS NULL").bind(orgSlugParam).first<{ id: string; name: string }>();
   if (!org) return notFoundPage();
+  // Landing pages belong to the paid plans: after a downgrade they are kept, and they come back with the plan.
+  if (!planIncludes((await orgPlan(c.env.DB, org.id)).code, "landings")) return notFoundPage();
   const p = await c.env.DB.prepare(`SELECT ${PAGE_COLS} FROM landing_pages WHERE organization_id = ? AND slug = ? AND status = 'published'`).bind(org.id, slug).first<PageRow>();
   if (!p?.published_version_id) return notFoundPage();
   let variant: "A" | "B" = "A";

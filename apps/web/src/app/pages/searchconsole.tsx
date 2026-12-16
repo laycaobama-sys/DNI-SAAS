@@ -4,6 +4,7 @@ import { del, fmtDate, post, put, timeAgo, ApiError } from "../lib/api";
 import { useApi } from "../lib/hooks";
 import { Badge, Button, Card, EmptyState, ErrorState, MetricCard, Notice, PageHeader, Select, Spinner } from "../ui";
 import { DailyChart, fmtDay } from "./dailychart";
+import { GoogleAiCard } from "./googleai";
 
 const ERRORS: Record<string, string> = {
   google_denied: "Cancelaste el permiso en Google. No se ha conectado nada.",
@@ -475,6 +476,8 @@ export function SearchConsolePage() {
                   />
                 )}
               </Card>
+
+              <GoogleAiCard data={report.generativeAi} />
 
               <div className="grid gap-6 xl:grid-cols-2">
                 <TopTable title="Consultas principales" rows={report.topQueries} kind="query" />

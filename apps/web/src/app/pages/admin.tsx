@@ -273,7 +273,7 @@ export function FunnelCard() {
         </div>
       }
     >
-      <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="min-w-0">
           <h3 className="text-xs font-semibold uppercase tracking-[0.1em] text-mute">Embudo</h3>
           <ol className="mt-1 divide-y divide-line">{funnel.map(row)}</ol>
@@ -433,7 +433,7 @@ function AssignPlan({ org, onDone }: { org: any; onDone: () => void }) {
     }
   };
   return (
-    <form onSubmit={save} className="mt-3 grid gap-2 rounded-xl border border-line p-3 sm:grid-cols-[180px_1fr_auto] sm:items-end">
+    <form onSubmit={save} className="mt-3 grid gap-2 rounded-xl border border-line p-3 sm:grid-cols-[180px_minmax(0,1fr)_auto] sm:items-end">
       <label className="text-xs">
         <span className="mb-1 block text-mute">Plan</span>
         <Select value={plan} onChange={(e) => setPlan(e.target.value)}>

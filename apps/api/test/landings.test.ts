@@ -210,6 +210,19 @@ describe("Landing pages", () => {
     const lim = await s.owner.post(s.L, { name: "Segunda", slug: "segunda" });
     expect(lim.status).toBe(402);
   });
+
+  it("a published page rests while the plan does not include landings, and comes back untouched when it does", async () => {
+    const s = await setup();
+    const id = await createPublished(s);
+    const path = `/l/${s.orgSlug}/oferta-navidad`;
+    expect((await s.visit(path)).status).toBe(200);
+    const plan = (code: string) => s.h.db.prepare("UPDATE organizations SET plan_code = ? WHERE id = ?").bind(code, s.orgId).run();
+    await plan("free");
+    expect((await s.visit(path)).status).toBe(404);
+    expect(await s.h.db.prepare("SELECT status FROM landing_pages WHERE id = ?").bind(id).first()).toEqual({ status: "published" });
+    await plan("starter");
+    expect((await s.visit(path)).status).toBe(200);
+  });
 });
 
 describe("Follow-up automations", () => {

@@ -112,7 +112,7 @@ PAGES = [
         ],
         "faq": [
             ("¿El GEO sustituye al SEO?", "No. Los asistentes con búsqueda se apoyan en buscadores (Bing, Google y otros) para encontrar páginas. Una web con buen SEO técnico y buen contenido tiene la mayor parte del trabajo hecho."),
-            ("¿Necesito un archivo llms.txt?", "Es opcional y ningún buscador ha confirmado que lo use para posicionar. Puede ayudar a que una IA encuentre tus páginas clave. Puedes crearlo gratis con nuestro generador."),
+            ("¿Necesito un archivo llms.txt?", "Es opcional. Google dice que lo ignora: ni ayuda ni perjudica en su buscador ni en sus respuestas con IA. Otras herramientas de IA sí pueden leerlo. Puedes crearlo gratis con nuestro generador."),
         ],
     },
     {

@@ -19,7 +19,12 @@ describe("monthly report email", () => {
     const editor = await h.invite(owner, orgId, "edu@informe.es", "editor");
     void editor;
     const quiet = await h.signup("luis@informe.es", "Luis");
-    const quietOrg = await h.createOrg(quiet, "Sin actividad");
+    const quietOrg = await h.createOrg(quiet, "Sin actividad", "starter");
+    // The monthly report is sold from Starter: an organisation on Free gets none, even with work to report.
+    const gratis = await h.signup("eva@informe.es", "Eva");
+    const freeOrg = await h.createOrg(gratis, "Cuenta gratis");
+    const fr = await gratis.post(`/api/v1/orgs/${freeOrg}/content/manual`, { kind: "blog_article", title: "Artículo gratis" });
+    await h.db.prepare("UPDATE content_items SET status = 'approved', approved_at = '2026-11-15T10:00:00.000Z' WHERE id = ?").bind(fr.json.id).run();
     await h.db.prepare("UPDATE organizations SET created_at = '2026-09-01T00:00:00.000Z'").run();
 
     // Work: one content item approved in November (and one in October that must not count).
@@ -52,6 +57,7 @@ describe("monthly report email", () => {
     // Owner of the active org gets it; the editor does not; the org with nothing to report sends nothing.
     expect(await sendMonthlyReports(h.env, DEC2)).toEqual({ sent: 1, skipped: 1 });
     expect(await sendMonthlyReports(h.env, DEC2)).toEqual({ sent: 0, skipped: 0 });
+    expect((await mails(h, "eva@informe.es")).results).toHaveLength(0);
     const box = (await mails(h, "ana@informe.es")).results;
     expect(box).toHaveLength(1);
     expect(box[0]!.subject).toBe("Tu mes en DNI Growth: noviembre de 2026 · Clínica Sol");

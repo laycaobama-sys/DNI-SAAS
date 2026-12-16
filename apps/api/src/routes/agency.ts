@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { BrandingInput, CreateOrgInput, GEO_PROMPT_LIMITS, LANDING_LIMITS, planIncludes } from "@dni/core";
 import type { AppEnv } from "../env";
 import { auditStmt } from "../lib/audit";
-import { analysesThisMonth, creditBalance, getPlan, grantStmt, orgPlan } from "../lib/billing";
+import { analysesThisMonth, clientOrgLimits, creditBalance, getPlan, grantStmt, orgPlan } from "../lib/billing";
 import { ApiError, forbidden, parseBody } from "../lib/http";
 import { rateLimit } from "../lib/ratelimit";
 import { monthKey, nowIso, slugify, uuid } from "../lib/util";
@@ -91,7 +91,7 @@ agency.post("/agency/clients", requireScope("org:update"), async (c) => {
   const id = uuid();
   const slug = `${slugify(name)}-${id.slice(0, 6)}`;
   const free = await getPlan(db, "free");
-  const inherited = ctx.plan;
+  const inherited = clientOrgLimits(ctx.plan);
   await db.batch([
     db.prepare("INSERT INTO organizations (id, name, slug, created_by, agency_org_id) VALUES (?, ?, ?, ?, ?)").bind(id, name, slug, user.id, t.orgId),
     db.prepare("INSERT INTO memberships (id, organization_id, user_id, role) VALUES (?, ?, ?, 'owner')").bind(uuid(), id, user.id),

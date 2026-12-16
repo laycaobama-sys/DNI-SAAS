@@ -61,9 +61,10 @@ export function mdBlocks(md: string): Block[] {
   const cells = (row: string) =>
     row
       .trim()
+      .replace(/\\\|/g, "\u0001") // an escaped bar is text, not a column (no lookbehind: iPhones before iOS 16.4 cannot parse it)
       .replace(/^\||\|$/g, "")
-      .split(/(?<!\\)\|/)
-      .map((c) => c.trim().replace(/\\\|/g, "|"));
+      .split("|")
+      .map((c) => c.trim().replaceAll("\u0001", "|"));
   for (let i = 0; i < lines.length; ) {
     const line = lines[i]!;
     if (!line.trim()) {

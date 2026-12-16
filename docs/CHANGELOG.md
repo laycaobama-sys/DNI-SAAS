@@ -2,6 +2,22 @@
 
 Formato: fecha, versión desplegada en Cloudflare y cambios visibles. Las pruebas de cada entrada están en [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) y el estado del plan en [STATUS.md](STATUS.md).
 
+## 2026-12-16
+
+### Datos reales de la IA de Google, vídeos por plan, portada 3D, Claude Sonnet preparado y 10 guías — versión `PENDIENTE`
+- **Clics y apariciones en la IA de Google** (todos los planes): dato oficial de Search Console, por día y por página, disponible en la API de Google desde el 9 de diciembre ([ADR 0010](adr/0010-search-console-solo-lectura.md)). Se ve en Search Console y en Visibilidad en IA. Migración `0030` aditiva.
+- **Vídeos de cada plan** en la portada y en `/precios`, grabados en la aplicación y dentro de un portátil en 3D, con capítulos ([ADR 0030](adr/0030-portada-3d-y-videos-por-plan.md)).
+- **Portada en 3D:** relieve WebGL propio, tarjetas con inclinación y lectura progresiva. Sin librerías ni servicios externos.
+- **Claude Sonnet como primer motor de IA**, con topes de gasto reservados y la cadena gratuita de respaldo ([ADR 0029](adr/0029-claude-sonnet-primer-motor.md)). **Se activa cuando la titular guarde la clave**; hasta entonces responde la IA gratuita.
+- **Blog:** 10 guías contrastadas con la documentación oficial de diciembre de 2026, con sus fuentes enlazadas y una nota que dice que se escriben con ayuda de IA.
+- **13 comparativas** con fuente y fecha, glosario, novedades, página para asistentes de IA, `llms-full.txt` y servidor MCP público en `/mcp`.
+- **Informes** con auditoría, contactos del CRM y la firma de la agencia.
+- **Textos al día con Google:** las preguntas desplegables desaparecieron de sus resultados en mayo de 2026 e ignora `llms.txt`. La etiqueta «2 meses gratis» exageraba: el pago anual ahorra un 16 %.
+- **Cada cliente, el plan que paga** ([ADR 0031](adr/0031-cada-cliente-su-plan-e-iva.md)): manda el precio que Stripe cobra; subir de plan se cobra al momento y, si la tarjeta falla, se conserva el plan pagado; la prueba gratis es una por persona; al dejar un plan descansan sus automatizaciones, landings, Analytics e informe. Free ya no ve los demás planes en el menú.
+- **IVA:** se aplicaba un 0 % porque Stripe Tax no tenía ningún país registrado. Ahora se cobra el 21 %. No afectó a nadie: no había suscripciones.
+- **DNI Directos protegido:** se quita la herramienta que podía archivar sus productos y se ignoran sus avisos de cobro.
+- **Corregido:** desbordamiento horizontal en 10 pantallas a ~1.100 px, asteriscos a la vista en las respuestas del asesor, una expresión que rompía iPhone con iOS anterior a 16.4 y avisos de Stripe de otros productos de la misma cuenta.
+
 ## 2026-11-25
 
 ### Publicación en Ghost y webhook firmado — versión `c3a16902`

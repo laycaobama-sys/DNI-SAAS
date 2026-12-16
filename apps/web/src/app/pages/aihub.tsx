@@ -373,7 +373,7 @@ function CatalogTable({ data, admin, onChanged }: { data: Catalog; admin: boolea
   };
   return (
     <Card title="Catálogo de modelos gratuitos" subtitle={`Fuente: ${data.source}. Las descripciones vienen del proveedor y se muestran como texto, sin enlaces.`}>
-      <div className="mb-4 grid gap-2 sm:grid-cols-[1fr_220px_auto]">
+      <div className="mb-4 grid gap-2 sm:grid-cols-[minmax(0,1fr)_220px_auto]">
         <label className="relative block">
           <span className="sr-only">Buscar modelo</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-mute" aria-hidden />

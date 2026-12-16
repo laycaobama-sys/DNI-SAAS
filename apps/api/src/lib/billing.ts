@@ -1,4 +1,4 @@
-import type { PlanDef } from "@dni/core";
+import { MODULE_MIN_PLAN, PLAN_ORDER, planIncludes, type PlanDef } from "@dni/core";
 import { ApiError } from "./http";
 import { monthKey, monthStartIso, parseJson, uuid } from "./util";
 
@@ -13,15 +13,36 @@ export async function getPlan(db: D1Database, code: string): Promise<PlanDef> {
   return { code: row.code, name: row.name, priceEurMonth: row.price_eur_month, limits: parseJson(row.limits_json, {} as PlanDef["limits"]) };
 }
 
+/**
+ * SQL for the plan that is really in force for organisation `o` joined to its agency `a` (same rule as orgPlan()).
+ * Needs: organizations o LEFT JOIN organizations a ON a.id = o.agency_org_id.
+ */
+export const EFFECTIVE_PLAN_SQL = "CASE WHEN o.plan_code = 'free' AND a.plan_code = 'agency' THEN a.plan_code ELSE o.plan_code END";
+/** Condition for scheduled work: only organisations whose plan includes the module (constants, never user input). */
+export const planHasModuleSql = (module: keyof typeof MODULE_MIN_PLAN) =>
+  `${EFFECTIVE_PLAN_SQL} IN (${PLAN_ORDER.filter((p) => planIncludes(p, module)).map((p) => `'${p}'`).join(",")})`;
+
+/**
+ * What one client organisation of an agency gets: one web with its share of the agency's monthly quotas, which is
+ * what /precios sells («30 por web»). Otherwise every client would carry a whole Agency plan of its own.
+ */
+export function clientOrgLimits(agency: PlanDef): PlanDef {
+  const webs = Math.max(1, agency.limits.brands ?? 1);
+  const PER_ORG = new Set(["seats", "pagesPerCrawl"]);
+  const limits = Object.fromEntries(Object.entries(agency.limits).map(([k, v]) => [k, typeof v !== "number" || PER_ORG.has(k) ? v : Math.ceil(v / webs)]));
+  return { ...agency, limits: { ...limits, brands: 1, clientOrgs: 0 } as PlanDef["limits"] };
+}
+
 export async function orgPlan(db: D1Database, orgId: string): Promise<PlanDef> {
   // A client organisation managed by an agency (agency_org_id) uses the agency's plan limits
-  // unless it has its own paid plan. Client orgs cannot create further clients (see agency routes).
+  // unless it has its own paid plan, and only while the agency itself is on the Agency plan. Client orgs cannot create further clients (see agency routes).
   const row = await db
     .prepare("SELECT o.plan_code, a.plan_code AS agency_plan FROM organizations o LEFT JOIN organizations a ON a.id = o.agency_org_id WHERE o.id = ?")
     .bind(orgId)
     .first<{ plan_code: string; agency_plan: string | null }>();
   const own = row?.plan_code ?? "free";
-  return getPlan(db, own === "free" && row?.agency_plan ? row.agency_plan : own);
+  if (own === "free" && row?.agency_plan && planIncludes(row.agency_plan, "agency")) return clientOrgLimits(await getPlan(db, row.agency_plan));
+  return getPlan(db, own);
 }
 
 export function grantStmt(db: D1Database, orgId: string, amount: number, sourceEventId: string, category = "monthly_allowance", provider = "internal") {

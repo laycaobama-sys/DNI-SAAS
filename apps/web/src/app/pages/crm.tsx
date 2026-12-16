@@ -185,7 +185,7 @@ function Pipeline({ base, orgId, canWrite, canDelete }: { base: string; orgId: s
           </button>
         ))}
       </div>
-      <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
+      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
         <label className="relative block">
           <span className="sr-only">Buscar contacto</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-mute" aria-hidden />
@@ -453,7 +453,7 @@ function LeadDetail({ base, orgId, leadId, canWrite, canDelete, onClose, onChang
           </ul>
           {canWrite && (
             <form
-              className="mt-2 grid gap-2 sm:grid-cols-[1fr_170px_auto]"
+              className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_170px_auto]"
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!task.title.trim()) return;

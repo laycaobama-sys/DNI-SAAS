@@ -112,7 +112,7 @@ export function registerPublicBlog(app: Hono<AppEnv>) {
     const origin = c.env.APP_ORIGIN.replace(/\/$/, "");
     const { results } = await publishedPosts(c.env.DB);
     const intro =
-      "<h1>Blog</h1><p class=\"blog-lead\">Guías prácticas de SEO técnico, GEO y AEO para pymes y agencias. Cada artículo nace en nuestro propio Content Studio y lo revisa y aprueba una persona antes de publicarse, con sus fuentes.</p>";
+      "<h1>Blog</h1><p class=\"blog-lead\">Guías prácticas de SEO técnico, GEO y AEO para pymes y agencias. Las escribimos con ayuda de inteligencia artificial, las contrastamos con fuentes oficiales, que enlazamos al final, y DNI Growth responde de lo que publica.</p>";
     const list = results.length
       ? `<ul class="blog-list">${results
           .map(
@@ -120,7 +120,7 @@ export function registerPublicBlog(app: Hono<AppEnv>) {
               `<li><article><h2><a href="/blog/${esc(p.slug)}">${esc(p.title)}</a></h2>${p.description ? `<p>${esc(p.description)}</p>` : ""}<p class="blog-meta"><time datetime="${esc(p.published_at)}">${esc(day(p.published_at))}</time></p></article></li>`,
           )
           .join("")}</ul>`
-      : `<div class="blog-empty" role="status"><p><strong>Todavía no hemos publicado artículos.</strong> Preferimos tardar a publicar textos en serie: cada guía la redacta Content Studio, la revisa una persona y lleva sus fuentes.</p></div>
+      : `<div class="blog-empty" role="status"><p><strong>Todavía no hemos publicado artículos.</strong> Preferimos tardar a publicar textos en serie: cada guía se contrasta con fuentes oficiales y las enlaza.</p></div>
 <h2>Qué vas a encontrar aquí</h2>
 <ul>
 <li><strong>Cómo aparecer en ChatGPT y otros asistentes:</strong> qué mira cada asistente, qué es el archivo llms.txt y cómo comprobar si te citan, sin prometer resultados.</li>
@@ -130,11 +130,11 @@ export function registerPublicBlog(app: Hono<AppEnv>) {
 <li><strong>GEO frente a SEO:</strong> en qué se parecen, en qué no y por qué ninguna herramienta puede garantizar posiciones.</li>
 </ul>
 <h2>Cómo escribimos</h2>
-<p>Cada artículo explica de dónde sale cada dato, separa lo observado de lo estimado y se revisa cuando cambian las reglas de Google o de los asistentes. No compramos enlaces ni publicamos contenido generado sin revisión.</p>
+<p>Cada artículo explica de dónde sale cada dato, separa lo observado de lo estimado y se revisa cuando cambian las reglas de Google o de los asistentes. No compramos enlaces ni publicamos textos en serie.</p>
 <p>Mientras llegan los primeros artículos, puedes <a href="/#auditar">auditar tu web gratis en unos segundos</a>, ver <a href="/precios">los planes y lo que incluye cada uno</a> o leer <a href="/seguridad">cómo protegemos tus datos</a>.</p>`;
     const html = fill(await shell(c), {
       title: "Blog · DNI Growth",
-      description: "Guías de SEO técnico, GEO y AEO revisadas por una persona y con fuentes. Sin promesas de posiciones.",
+      description: "Guías de SEO técnico, GEO y AEO con fuentes oficiales enlazadas. Sin promesas de posiciones.",
       canonical: `${origin}/blog`,
       ogType: "website",
       main: `${intro}${list}<p class="blog-feed"><a href="/blog/feed.xml">Suscribirse por RSS</a></p>`,
@@ -161,7 +161,7 @@ export function registerPublicBlog(app: Hono<AppEnv>) {
           `<item><title>${esc(p.title)}</title><link>${origin}/blog/${esc(p.slug)}</link><guid isPermaLink="true">${origin}/blog/${esc(p.slug)}</guid><pubDate>${new Date(p.published_at).toUTCString()}</pubDate><description>${esc(p.description)}</description></item>`,
       )
       .join("");
-    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Blog de DNI Growth</title><link>${origin}/blog</link><description>Guías de SEO técnico, GEO y AEO revisadas por una persona.</description><language>es-es</language>${items}</channel></rss>\n`;
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Blog de DNI Growth</title><link>${origin}/blog</link><description>Guías de SEO técnico, GEO y AEO con fuentes oficiales enlazadas.</description><language>es-es</language>${items}</channel></rss>\n`;
     return c.body(xml, 200, { "content-type": "application/rss+xml; charset=utf-8", "cache-control": "public, max-age=300", "x-content-type-options": "nosniff" });
   });
 
@@ -183,7 +183,7 @@ export function registerPublicBlog(app: Hono<AppEnv>) {
       return c.body(html, 404, { ...PAGE_HEADERS, "cache-control": "no-store" });
     }
     const url = `${origin}/blog/${post.slug}`;
-    const main = `<article class="post"><p class="blog-meta"><a href="/blog">← Blog</a> · <time datetime="${esc(post.published_at)}">${esc(day(post.published_at))}</time>${post.updated_at.slice(0, 10) !== post.published_at.slice(0, 10) ? ` · actualizado el <time datetime="${esc(post.updated_at)}">${esc(day(post.updated_at))}</time>` : ""}</p><h1>${esc(post.title)}</h1>${markdownToSafeHtml(bodyWithoutTitle(post.body_md))}<p class="blog-review">Revisado y aprobado por una persona del equipo de DNI Growth antes de publicarse. Ningún contenido garantiza posiciones en buscadores ni menciones en motores de IA.</p></article>`;
+    const main = `<article class="post"><p class="blog-meta"><a href="/blog">← Blog</a> · <time datetime="${esc(post.published_at)}">${esc(day(post.published_at))}</time>${post.updated_at.slice(0, 10) !== post.published_at.slice(0, 10) ? ` · actualizado el <time datetime="${esc(post.updated_at)}">${esc(day(post.updated_at))}</time>` : ""}</p><h1>${esc(post.title)}</h1>${markdownToSafeHtml(bodyWithoutTitle(post.body_md))}<p class="blog-review">Escrito con ayuda de inteligencia artificial y contrastado con las fuentes que enlaza. DNI Growth autoriza su publicación y responde de su contenido. Ningún contenido garantiza posiciones en buscadores ni menciones en motores de IA.</p></article>`;
     const html = fill(tpl, {
       title: `${post.title} · Blog de DNI Growth`,
       description: post.description || "Artículo del blog de DNI Growth.",

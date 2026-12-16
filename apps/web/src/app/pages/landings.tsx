@@ -376,7 +376,7 @@ function LandingEditor({ base, orgId, id, onBack, canWrite, canPublish }: { base
                   </Button>
                 ))}
               </div>
-              <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_auto]">
+              <div className="mt-4 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
                 <Input aria-label="Nota de la versión (opcional)" placeholder="Nota de la versión (opcional): qué has cambiado" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
                 <Button variant="primary" disabled={!dirty} loading={busy === "save"} onClick={save}>
                   Guardar versión
@@ -455,7 +455,7 @@ function BlockEditor({ b, idx, disabled, onChange }: { b: Block; idx: number; di
         <div className="space-y-3">
           {t("Título de la sección", "heading", b.heading, 120)}
           {b.items.map((it, j) => (
-            <div key={j} className="grid gap-2 rounded-xl border border-line p-3 sm:grid-cols-[1fr_2fr_auto]">
+            <div key={j} className="grid gap-2 rounded-xl border border-line p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto]">
               <Input aria-label={`Ventaja ${j + 1}: título`} value={it.title} maxLength={80} disabled={disabled} onChange={(e) => onChange({ ...b, items: b.items.map((x, k) => (k === j ? { ...x, title: e.target.value } : x)) })} />
               <Input aria-label={`Ventaja ${j + 1}: texto`} value={it.text} maxLength={300} disabled={disabled} onChange={(e) => onChange({ ...b, items: b.items.map((x, k) => (k === j ? { ...x, text: e.target.value } : x)) })} />
               <Button variant="ghost" aria-label={`Quitar ventaja ${j + 1}`} disabled={disabled || b.items.length === 1} onClick={() => onChange({ ...b, items: b.items.filter((_, k) => k !== j) })}>

@@ -121,7 +121,7 @@ Aplican a todas las fases. Si una tarea choca con una regla, la regla gana: anó
 
 ## 4. FASE 1 — Monetización: que se pueda pagar y el cliente pague a gusto
 
-### 1.1 Planes (precios en €, IVA no incluido; anual = 2 meses gratis)
+### 1.1 Planes (precios en €, IVA no incluido; anual = 16 % menos)
 
 | | **Free** | **Starter** | **Growth** ⭐ | **Pro** | **Agency** |
 |---|---|---|---|---|---|

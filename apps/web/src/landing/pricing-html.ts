@@ -23,13 +23,17 @@ function cta(o: PlanOffer): string {
   return `<a class="btn${o.highlight ? " btn-accent" : ""}" href="/app/register?plan=${o.code}"${trial}>Empezar con ${esc(o.name)}</a>`;
 }
 
+/** Jumps to the real video of that plan («Por dentro», demo-html.ts), on the same page. */
+const seePlan = (o: PlanOffer) => `<a class="see-plan" href="#por-dentro" data-see-plan="${o.code}">Ver ${esc(o.name)} por dentro</a>`;
+
 /** Compact plan cards for the landing (#precios). */
 export function landingPlansHtml(): string {
   return PLAN_OFFERS.map(
     (o) =>
-      `<article class="plan${o.highlight ? " plan-featured" : ""} reveal"><h3>${esc(o.name)}</h3>${priceBlock(o)}<p class="plan-tag">${esc(o.tagline)}</p>` +
+      `<article class="plan${o.highlight ? " plan-featured" : ""} reveal" data-tilt><h3>${esc(o.name)}</h3>${priceBlock(o)}<p class="plan-tag">${esc(o.tagline)}</p>` +
       (o.trialDays > 0 ? `<p class="plan-trial">${o.trialDays} días de prueba gratis</p>` : "") +
       cta(o) +
+      seePlan(o) +
       `</article>`,
   ).join("\n          ");
 }
@@ -38,12 +42,13 @@ export function landingPlansHtml(): string {
 export function pricingPlansHtml(): string {
   return PLAN_OFFERS.map(
     (o) =>
-      `<article class="pp-plan${o.highlight ? " pp-featured" : ""}">` +
+      `<article class="pp-plan${o.highlight ? " pp-featured" : ""}" data-tilt>` +
       (o.highlight ? `<p class="pp-badge">Recomendado</p>` : "") +
       `<h2 class="pp-name">${esc(o.name)}</h2><p class="pp-tag">${esc(o.tagline)}</p>${priceBlock(o)}` +
       (o.trialDays > 0 ? `<p class="plan-trial">${o.trialDays} días de prueba gratis · se pide tarjeta · avisamos antes de cobrar</p>` : "") +
       ((GUARANTEE.plans as string[]).includes(o.code) ? `<p class="pp-guarantee"><a href="/legal/garantia">Garantía de ${GUARANTEE.days} días</a></p>` : "") +
       cta(o) +
+      seePlan(o) +
       `</article>`,
   ).join("\n        ");
 }

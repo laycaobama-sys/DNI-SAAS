@@ -16,8 +16,8 @@ TERMS = [
     ("SEO", "seo", "Posicionamiento en buscadores", "Trabajo para que una web aparezca en los resultados gratuitos de Google y otros buscadores cuando alguien busca lo que ofrece. Incluye la parte técnica, el contenido y la reputación de la web.", "/seo-con-ia", "Cómo hacer SEO con IA"),
     ("GEO", "geo", "Optimización para motores generativos", "Trabajo para que los asistentes con IA (ChatGPT, Gemini, Perplexity, Claude) entiendan tu marca, la citen y la recomienden cuando encaja. Se apoya en datos claros, contenido verificable y menciones en fuentes fiables.", "/geo-posicionar-en-chatgpt", "Cómo aparecer en ChatGPT"),
     ("AEO", "aeo", "Optimización para respuestas directas", "Forma de escribir y estructurar una página para que un buscador o un asistente pueda extraer una respuesta corta y correcta: pregunta clara, respuesta en la primera frase y detalle después.", "/herramientas/generador-faq-aeo", "Generador de preguntas frecuentes"),
-    ("AI Overviews", "ai-overviews", None, "Resúmenes creados con IA que Google muestra encima de algunos resultados, con enlaces a las fuentes. No se pueden contratar ni garantizar: Google elige qué páginas cita.", None, None),
-    ("llms.txt", "llms-txt", None, "Archivo de texto en la raíz de una web que resume para los asistentes de IA qué ofrece y qué páginas son importantes. Es una propuesta voluntaria: ningún asistente está obligado a leerlo.", "/herramientas/generador-llms-txt", "Generador de llms.txt"),
+    ("AI Overviews", "ai-overviews", None, "Resúmenes creados con IA que Google muestra encima de algunos resultados, con enlaces a las fuentes. No se pueden contratar ni garantizar: Google elige qué páginas cita. Search Console ya enseña los clics y las impresiones que te llegan desde ellos.", None, None),
+    ("llms.txt", "llms-txt", None, "Archivo de texto en la raíz de una web que resume para los asistentes de IA qué ofrece y qué páginas son importantes. Es una propuesta voluntaria. Google dice que lo ignora; otros asistentes pueden leerlo.", "/herramientas/generador-llms-txt", "Generador de llms.txt"),
     ("robots.txt", "robots-txt", None, "Archivo que indica a los robots qué partes de una web pueden visitar. Los robots serios lo respetan, pero no es una protección: lo que deba ser privado necesita contraseña.", "/herramientas/robots-txt-bots-ia", "Robots.txt para bots de IA"),
     ("GPTBot", "gptbot", None, "Robot con el que OpenAI recoge páginas para entrenar sus modelos. Es distinto de OAI-SearchBot, que alimenta la búsqueda de ChatGPT: se puede bloquear uno y permitir el otro.", "/herramientas/robots-txt-bots-ia", "Decidir qué bots permites"),
     ("Datos estructurados", "datos-estructurados", "Schema.org, JSON-LD", "Código que describe el contenido de una página en un formato que las máquinas leen sin ambigüedad: qué negocio es, qué precio tiene un producto o quién firma un artículo. Solo deben decir lo que la página ya muestra.", "/herramientas/generador-schema", "Generador de datos estructurados"),
@@ -72,7 +72,8 @@ write("/glosario", "Glosario de SEO, GEO y AEO en español", f"{len(TERMS)} tér
 # ── Novedades y hoja de ruta ─────────────────────────────────────────────────────────────────────
 NEWS = [
     ("Diciembre de 2026", [
-        ("16 dic", "Un modelo de IA más capaz para el asesor, los borradores y la revisión, con tope de gasto y respaldo automático si no responde."),
+        ("16 dic", "Clics y apariciones reales de tu web en las respuestas con IA de Google, con el dato oficial de Search Console y en todos los planes."),
+        ("16 dic", "Vídeos de cada plan por dentro, grabados en la propia aplicación."),
         ("16 dic", "Comparativas con 13 herramientas, con fuente y fecha en cada dato, y glosario de 25 términos."),
         ("15 dic", "Fechas reales de cambio en el mapa del sitio."),
     ]),

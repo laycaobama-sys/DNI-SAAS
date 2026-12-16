@@ -502,7 +502,7 @@ function VideoEditor({ orgId, id, onBack }: { orgId: string; id: string; onBack:
         }
       />
       {msg && <div className="mb-4"><Notice tone={msg.tone}>{msg.text}</Notice></div>}
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,420px)_1fr]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
         <div className="space-y-3">
           <div className="mx-auto overflow-hidden rounded-2xl border border-line bg-black" style={{ aspectRatio: `${W} / ${H}`, maxHeight: "70vh" }}>
             <canvas ref={canvas} width={W} height={H} className="h-full w-full" aria-label="Vista previa del vídeo" />

@@ -97,7 +97,7 @@ describe("landing copy and media", () => {
     for (const term of [/cola duradera/i, /\bledger\b/i, /\b9 roles\b/i, /se trata como dato/i, /\bRLS\b/, /idempoten/i, /\bSSRF\b/, /\boutbox\b/i, /multi-?tenant/i, /\bD1\b/]) expect(text).not.toMatch(term);
   });
 
-  it("shows no image that does not exist and keeps empty screenshot and video slots hidden", () => {
+  it("shows no image that does not exist and leaves no empty screenshot or video slot", () => {
     for (const page of PAGES) {
       for (const m of stripComments(read(page)).matchAll(/<img\b[^>]*\ssrc="([^"]+)"/g)) {
         const src = m[1]!;
@@ -105,17 +105,9 @@ describe("landing copy and media", () => {
         expect(existsSync(join(WEB, "public", src)), `${page}: ${src} must exist`).toBe(true);
       }
     }
-    const figures = [...LANDING.matchAll(/<figure class="shot"([^>]*)>([\s\S]*?)<\/figure>/g)];
-    expect(figures.length).toBe(3);
-    for (const [, attrs, inner] of figures) {
-      const hasMedia = /<img\b/.test(inner!);
-      expect(/\shidden\b/.test(attrs!), attrs).toBe(!hasMedia);
-      if (hasMedia) expect(inner).toMatch(/<img\b[^>]*\swidth="\d+"[^>]*\sheight="\d+"/);
-    }
-    const demo = /<section id="demo"([^>]*)>/.exec(INDEX)![1]!;
-    const src = /data-video-src="([^"]*)"/.exec(demo)![1];
-    expect(/\shidden\b/.test(demo)).toBe(!src);
-    if (src) expect(existsSync(join(WEB, "public", src))).toBe(true);
+    // No empty media slots: the videos are real recordings inserted at build time (demo-section.test.ts checks them).
+    expect(LANDING).not.toMatch(/class="shot"|data-video-src/);
+    expect(INDEX).toContain("<!--DEMO:PLANS-->");
     expect(INDEX).not.toMatch(/<video\b/);
   });
 

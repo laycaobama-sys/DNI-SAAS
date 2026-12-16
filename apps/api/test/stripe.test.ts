@@ -2,7 +2,7 @@
  * Stripe billing: catalogue sync, test-mode access, duplicate-subscription guard, portal and webhook hardening.
  * Stripe's REST API is faked in-process; every request is recorded so tests can assert what was (not) sent.
  */
-import { hmacSha256Hex, PLAN_OFFERS } from "@dni/core";
+import { hmacSha256Hex, MODULE_MIN_PLAN, PLAN_OFFERS, planIncludes } from "@dni/core";
 import { describe, expect, it } from "vitest";
 import { createHarness } from "./helpers";
 import { RETENTION_COUPON_NAME, WEBHOOK_EVENTS, maybeAutoSyncStripe, productNameFor, stripeApi } from "../src/lib/stripe";
@@ -38,6 +38,9 @@ function fakeStripe() {
   const state = {
     chargesEnabled: true,
     taxStatus: "pending" as string,
+    taxRegistrations: [] as Array<{ country: string }>,
+    /** Customers deleted in Stripe (or created with the other kind of key). */
+    goneCustomers: [] as string[],
     invoices: [] as Array<{ id: string; amount_paid: number; created: number; status: string }>,
     /** What Stripe would answer when we read a Checkout Session or a subscription directly (reconciliation). */
     sessions: {} as Record<string, Record<string, unknown>>,
@@ -63,6 +66,7 @@ function fakeStripe() {
     if (method === "GET" && path === "/products") return Response.json({ data: foreign.filter((f) => !archivedProducts.includes(f.id)) });
     if (method === "GET" && path === "/account") return Response.json({ id: "acct_fixture", charges_enabled: state.chargesEnabled, details_submitted: true, settings: { dashboard: { display_name: "DNI Growth-IA" } } });
     if (method === "GET" && path === "/tax/settings") return Response.json({ status: state.taxStatus });
+    if (method === "GET" && path === "/tax/registrations") return Response.json({ data: state.taxRegistrations });
     if (method === "POST" && path === "/tax_rates") return Response.json({ id: `txr_${++n}`, percentage: Number(params.get("percentage")) });
     if (method === "POST" && path === "/coupons") {
       const id = params.get("id")!;
@@ -126,6 +130,8 @@ function fakeStripe() {
       const sub = state.subs[path.split("/")[2]!];
       return sub ? Response.json(sub) : Response.json({ error: { code: "resource_missing" } }, { status: 404 });
     }
+    if (method === "POST" && path === "/checkout/sessions" && state.goneCustomers.includes(params.get("customer") ?? ""))
+      return Response.json({ error: { code: "resource_missing", param: "customer" } }, { status: 400 });
     if (method === "POST" && path === "/checkout/sessions") return Response.json({ id: `cs_test_${++n}`, url: `https://checkout.stripe.com/c/pay/cs_test_${n}` });
     if (method === "POST" && path === "/billing_portal/sessions") return Response.json({ url: "https://billing.stripe.com/p/session/test_123" });
     return Response.json({ error: { code: "unknown" } }, { status: 404 });
@@ -203,6 +209,26 @@ describe("Stripe catalogue sync (admin)", () => {
     expect(stripe.calls.filter((c) => c.path === "/tax_rates")).toHaveLength(1);
   });
 
+  it("Stripe Tax counts only once Spain is registered in it: before that, the fixed 21 % is charged", async () => {
+    const { owner, orgId, stripe } = await setup();
+    const buy = async () => {
+      expect((await owner.post(`/api/v1/orgs/${orgId}/billing/checkout`, { planCode: "starter", acceptTerms: true })).status).toBe(200);
+      return stripe.calls.filter((c) => c.path === "/checkout/sessions").at(-1)!.params;
+    };
+    // Switched on in Stripe but with no country registered, it would calculate 0 % for everyone.
+    stripe.state.taxStatus = "active";
+    expect((await owner.post("/api/v1/admin/billing/stripe/sync", {})).json.tax).toMatchObject({ mode: "manual", taxRateId: expect.stringMatching(/^txr_/) });
+    let p = await buy();
+    expect(p.get("line_items[0][dynamic_tax_rates][0]")).toMatch(/^txr_/);
+    expect(p.get("automatic_tax[enabled]")).toBeNull();
+    // With Spain registered, Stripe Tax takes over; never both at once.
+    stripe.state.taxRegistrations = [{ country: "ES" }];
+    expect((await owner.post("/api/v1/admin/billing/stripe/sync", {})).json.tax).toMatchObject({ mode: "automatic" });
+    p = await buy();
+    expect(p.get("automatic_tax[enabled]")).toBe("true");
+    expect(p.get("line_items[0][dynamic_tax_rates][0]")).toBeNull();
+  });
+
   it("a price change creates a new price, moves the lookup key and archives the old one", async () => {
     const { h, owner, stripe } = await setup();
     await owner.post("/api/v1/admin/billing/stripe/sync", {});
@@ -258,7 +284,7 @@ describe("Checkout access by mode", () => {
     expect(r.json.trialDays).toBe(7);
     // Consent to the terms is recorded with its version.
     const consent = await h.db.prepare("SELECT after_redacted FROM audit_logs WHERE action = 'billing.terms_accepted'").first<{ after_redacted: string }>();
-    expect(JSON.parse(consent!.after_redacted)).toMatchObject({ termsVersion: "2026-11-23", immediateStart: true, planCode: "growth" });
+    expect(JSON.parse(consent!.after_redacted)).toMatchObject({ termsVersion: "2026-12-16", immediateStart: true, planCode: "growth" });
     // Without explicit acceptance nothing is sent to Stripe.
     const before = stripe.calls.length;
     const noTerms = await owner.post(`/api/v1/orgs/${orgId}/billing/checkout`, { planCode: "growth" });
@@ -307,6 +333,8 @@ describe("Subscription lifecycle via signed webhooks", () => {
     expect((await webhook(h, subEvent("evt_2", "customer.subscription.updated", orgId, await price("pro"), t0 + 10))).status).toBe(200);
     bill = (await owner.get(`/api/v1/orgs/${orgId}/billing`)).json;
     expect(bill.plan.code).toBe("pro");
+    // The difference is charged when they move up.
+    await webhook(h, { id: "evt_up_paid", type: "invoice.paid", created: t0 + 11, livemode: false, data: { object: { id: "in_up", amount_paid: 12_000, customer: "cus_1" } } });
 
     // An older event delivered late never overwrites newer state.
     expect((await webhook(h, subEvent("evt_old", "customer.subscription.updated", orgId, await price("starter"), t0 + 5))).status).toBe(200);
@@ -457,6 +485,22 @@ describe("Billing v2: annual, trial, pause, cancellation offers, live readiness"
     expect(stripe.calls.filter((c) => c.path === "/checkout/sessions").at(-1)!.params.get("subscription_data[trial_period_days]")).toBeNull();
   });
 
+  it("a customer that no longer exists in Stripe does not block a new payment: checkout starts with a new one", async () => {
+    const { h, owner, orgId, stripe } = await setup();
+    await owner.post("/api/v1/admin/billing/stripe/sync", {});
+    await activate(h, orgId, await price(h, "growth"), "active");
+    await webhook(h, { id: "evt_del", type: "customer.subscription.deleted", created: Math.floor(Date.now() / 1000) + 5, livemode: false, data: { object: { id: "sub_1", customer: "cus_1" } } });
+    stripe.state.goneCustomers.push("cus_1");
+    const r = await owner.post(`/api/v1/orgs/${orgId}/billing/checkout`, { planCode: "starter", acceptTerms: true });
+    expect(r.status).toBe(200);
+    expect(r.json.url).toMatch(/^https:\/\/checkout\.stripe\.com\//);
+    const calls = stripe.calls.filter((c) => c.path === "/checkout/sessions");
+    expect(calls.map((c) => c.params.get("customer"))).toEqual(["cus_1", null]);
+    expect(calls[1]!.params.get("customer_email")).toBe("owner@luna.es");
+    // One attempt each, with its own idempotency key, so a double click still opens a single checkout.
+    expect(calls[0]!.idem).not.toBe(calls[1]!.idem);
+  });
+
   it("pause 1–3 months (nothing charged, paid modules rest, data kept) and resume restores the plan", async () => {
     const { h, owner, orgId, stripe } = await setup();
     await owner.post("/api/v1/admin/billing/stripe/sync", {});
@@ -525,6 +569,20 @@ describe("Billing v2: annual, trial, pause, cancellation offers, live readiness"
     expect(bill.subscription.grace_until).toBeNull();
   });
 
+  it("ignores notifications about other products sold from the same Stripe account", async () => {
+    const { h, owner } = await setup();
+    await owner.post("/api/v1/admin/billing/stripe/sync", {});
+    const before = await h.db.prepare("SELECT (SELECT COUNT(*) FROM subscriptions) AS s, (SELECT COUNT(*) FROM audit_logs) AS a").first<{ s: number; a: number }>();
+    const t = Math.floor(Date.now() / 1000);
+    const foreign = { metadata: { organization_id: "otra-app-123", plan_code: "pro" }, customer: "cus_otra_app" };
+    const events = ["checkout.session.completed", "customer.subscription.created", "customer.subscription.deleted", "invoice.paid", "invoice.payment_failed", "customer.subscription.trial_will_end"];
+    for (const [i, type] of events.entries())
+      expect((await webhook(h, { id: `evt_foreign_${i}`, type, created: t, livemode: false, data: { object: { id: `obj_${i}`, status: "active", trial_end: t + 86400, amount_paid: 5900, ...foreign } } })).status, type).toBe(200);
+    expect(await h.db.prepare("SELECT (SELECT COUNT(*) FROM subscriptions) AS s, (SELECT COUNT(*) FROM audit_logs) AS a").first()).toEqual(before);
+    const rows = await h.db.prepare("SELECT DISTINCT status FROM webhook_events WHERE provider_event_id LIKE 'evt_foreign_%'").all<{ status: string }>();
+    expect(rows.results.map((r) => r.status)).toEqual(["ignored"]);
+  });
+
   it("live key + BILLING_ENABLED=auto: blocked with a clear message until Stripe verifies the account, then open to everyone", async () => {
     const { h, owner, orgId, stripe } = await setup({ key: LIVE_KEY, flag: "auto", admin: false });
     stripe.state.chargesEnabled = false;
@@ -553,16 +611,155 @@ describe("Billing v2: annual, trial, pause, cancellation offers, live readiness"
     expect(await res.json()).toEqual({ paymentsOpen: false });
     expect(res.headers.get("cache-control")).toMatch(/max-age=300/);
   });
+});
 
-  it("foreign products: preview excludes DNI Growth products and only listed ones are archived (never deleted)", async () => {
-    const { owner, stripe } = await setup();
-    const list = await owner.get("/api/v1/admin/billing/stripe/foreign-products");
-    expect(list.json.items.map((p: { id: string }) => p.id)).toEqual(["prod_OldThing01"]);
-    const r = await owner.post("/api/v1/admin/billing/stripe/archive-products", { ids: ["prod_OldThing01", "prod_NotInList99"] });
-    expect(r.json.archived).toEqual(["prod_OldThing01"]);
-    expect(stripe.archivedProducts).toEqual(["prod_OldThing01"]);
-    expect(stripe.calls.some((c) => c.method === "DELETE" && c.path.startsWith("/products"))).toBe(false);
-    expect((await owner.post("/api/v1/admin/billing/stripe/archive-products", { ids: ["dni_growth_starter"] })).status).toBe(422);
+/**
+ * What the owner asked for, word for word: a customer gets the plan they paid for, never a dearer one; and someone
+ * on Free sees nothing of the others. Each test buys through the same notifications Stripe sends.
+ */
+describe("each customer gets exactly the plan they pay for", () => {
+  const GET_BY_MODULE: Record<string, string> = {
+    "seo-tecnico": "/seo/overview", keywords: "/keywords/overview", landings: "/landings", reports: "/reports/performance", authority: "/backlinks", video: "/video/projects",
+    social: "/social", cms: "/cms", analytics: "/analytics", creative: "/creative/images", automations: "/automations/rules", attribution: "/crm/attribution", ads: "/ads/overview", agency: "/agency/clients",
+  };
+  const now = () => Math.floor(Date.now() / 1000);
+  const org = async (admin = false) => {
+    const s = await setup({ admin });
+    // Catalogue created by the platform itself, as the cron does in production.
+    await maybeAutoSyncStripe(s.h.env, s.h.deps, s.h.env.APP_ORIGIN);
+    const price = async (code: string, year = false) => (await s.h.db.prepare(`SELECT ${year ? "stripe_price_id_year" : "stripe_price_id"} AS id FROM plans WHERE code = ?`).bind(code).first<{ id: string }>())!.id;
+    const plan = async () => (await s.h.db.prepare("SELECT plan_code FROM organizations WHERE id = ?").bind(s.orgId).first<{ plan_code: string }>())!.plan_code;
+    const ev = async (id: string, type: string, object: Record<string, unknown>, created = now()) =>
+      expect((await webhook(s.h, { id, type, created, livemode: false, data: { object: { customer: "cus_1", ...object } } })).status, id).toBe(200);
+    const sub = (id: string, priceId: string, status: string, bought: string, extra: Record<string, unknown> = {}, created = now()) =>
+      ev(`${id}-${status}-${priceId}-${created}-${Math.random()}`, "customer.subscription.updated", { id, status, metadata: { organization_id: s.orgId, plan_code: bought }, items: { data: [{ price: { id: priceId, ...extra }, current_period_end: created + 2_592_000 }] } }, created);
+    const modules = async () => {
+      const open: string[] = [];
+      for (const [m, path] of Object.entries(GET_BY_MODULE)) if ((await s.owner.get(`/api/v1/orgs/${s.orgId}${path}`)).json?.code !== "plan_required") open.push(m);
+      return open.sort();
+    };
+    return { ...s, price, plan, ev, sub, modules };
+  };
+  const expected = (plan: string) => Object.keys(GET_BY_MODULE).filter((m) => planIncludes(plan, m)).sort();
+
+  it("free opens no paid module, and paying each plan, monthly or yearly, opens that plan and nothing above it", async () => {
+    expect(Object.keys(GET_BY_MODULE).concat("ai-visibility").sort()).toEqual(Object.keys(MODULE_MIN_PLAN).sort());
+    const s = await org();
+    expect(await s.modules()).toEqual([]);
+    let n = 0;
+    for (const code of ["starter", "growth", "pro", "agency"])
+      for (const year of [false, true]) {
+        const id = `sub_${++n}`;
+        // The checkout says «paid» and the subscription names its price. Both must agree on the same plan.
+        await s.ev(`evt_co_${n}`, "checkout.session.completed", { payment_status: "paid", subscription: id, client_reference_id: s.orgId, metadata: { organization_id: s.orgId, plan_code: code } });
+        expect(await s.plan(), code).toBe(code);
+        await s.sub(id, await s.price(code, year), "active", code);
+        expect(await s.plan(), `${code} ${year ? "anual" : "mensual"}`).toBe(code);
+        expect(await s.modules(), code).toEqual(expected(code));
+        const me = (await s.owner.get("/api/v1/auth/me")).json;
+        expect(me.memberships.find((m: { id: string }) => m.id === s.orgId).effective_plan).toBe(code);
+        // The subscription ends: back to Free, with nothing of the plan left open.
+        await s.ev(`evt_del_${n}`, "customer.subscription.deleted", { id, metadata: { organization_id: s.orgId } });
+        expect(await s.plan()).toBe("free");
+        expect(await s.modules()).toEqual([]);
+      }
+  });
+
+  it("an unpaid checkout opens nothing", async () => {
+    const s = await org();
+    await s.ev("evt_unpaid", "checkout.session.completed", { payment_status: "unpaid", subscription: "sub_1", client_reference_id: s.orgId, metadata: { organization_id: s.orgId, plan_code: "agency" } });
+    expect(await s.plan()).toBe("free");
+    for (const st of ["incomplete", "incomplete_expired", "unpaid", "canceled"]) {
+      await s.sub("sub_1", await s.price("agency"), st, "agency");
+      expect(await s.plan(), st).toBe("free");
+    }
+  });
+
+  it("the price that is charged decides, not what was bought on day one, even when that price has left the catalogue", async () => {
+    const s = await org();
+    // Bought Agency, moved down to Starter and, later, Starter's price changed: they keep the old price, and Starter.
+    await s.sub("sub_1", await s.price("agency"), "active", "agency");
+    expect(await s.plan()).toBe("agency");
+    await s.sub("sub_1", "price_antiguo", "active", "agency", { product: "dni_growth_starter" });
+    expect(await s.plan()).toBe("starter");
+    // A price we cannot identify never opens another plan: they stay where they were.
+    await s.sub("sub_1", "price_desconocido", "active", "agency", { product: "prod_otro" });
+    expect(await s.plan()).toBe("starter");
+  });
+
+  it("moving up with a declined card keeps the plan that is paid; once the charge goes through, the new one opens", async () => {
+    const s = await org();
+    const t = now() - 600;
+    await s.sub("sub_1", await s.price("starter"), "active", "starter", {}, t);
+    // Stripe applies the new price at once, even though the charge fails a moment later.
+    await s.sub("sub_1", await s.price("agency"), "active", "starter", {}, t + 100);
+    await s.sub("sub_1", await s.price("agency"), "past_due", "starter", {}, t + 101);
+    expect(await s.plan()).toBe("starter");
+    expect(await s.modules()).toEqual(expected("starter"));
+    await s.ev("evt_paid", "invoice.paid", { id: "in_1", amount_paid: 40_000, metadata: { organization_id: s.orgId } }, t + 200);
+    expect(await s.plan()).toBe("agency");
+    await s.sub("sub_1", await s.price("agency"), "active", "starter", {}, t + 201);
+    expect(await s.plan()).toBe("agency");
+    // A later renewal that fails keeps the plan they did pay for during the 7 days of grace.
+    await s.sub("sub_1", await s.price("agency"), "past_due", "starter", {}, t + 300);
+    expect(await s.plan()).toBe("agency");
+  });
+
+  it("an older or abandoned subscription cannot change the plan that is being paid", async () => {
+    const s = await org();
+    await s.sub("sub_nueva", await s.price("pro"), "active", "pro");
+    await s.sub("sub_abandonada", await s.price("agency"), "incomplete", "agency");
+    await s.sub("sub_abandonada", await s.price("agency"), "incomplete_expired", "agency");
+    await s.ev("evt_old_del", "customer.subscription.deleted", { id: "sub_vieja", metadata: { organization_id: s.orgId } });
+    expect(await s.plan()).toBe("pro");
+    const row = await s.h.db.prepare("SELECT provider_sub_id, status FROM subscriptions WHERE organization_id = ?").bind(s.orgId).first();
+    expect(row).toMatchObject({ provider_sub_id: "sub_nueva", status: "active" });
+  });
+
+  it("what the same customer buys from another product of the same Stripe account never changes this plan", async () => {
+    const s = await org();
+    await s.sub("sub_1", await s.price("starter"), "active", "starter");
+    const other = { parent: { subscription_details: { subscription: "sub_de_otro_producto" } } };
+    await s.ev("evt_o1", "invoice.payment_failed", { id: "in_o1", attempt_count: 1, ...other });
+    await s.ev("evt_o2", "invoice.paid", { id: "in_o2", amount_paid: 5900, ...other });
+    await s.ev("evt_o3", "customer.subscription.updated", { id: "sub_de_otro_producto", status: "active", metadata: { plan_code: "pro" }, items: { data: [{ price: { id: "price_otro", product: "prod_otro" } }] } });
+    await s.ev("evt_o4", "customer.subscription.deleted", { id: "sub_de_otro_producto", metadata: {} });
+    expect(await s.plan()).toBe("starter");
+    const row = await s.h.db.prepare("SELECT provider_sub_id, status, payment_failed_at, grace_until FROM subscriptions WHERE organization_id = ?").bind(s.orgId).first();
+    expect(row).toEqual({ provider_sub_id: "sub_1", status: "active", payment_failed_at: null, grace_until: null });
+    // Their own failed payment does count.
+    await s.ev("evt_m1", "invoice.payment_failed", { id: "in_m1", attempt_count: 1, parent: { subscription_details: { subscription: "sub_1" } } });
+    expect((await s.h.db.prepare("SELECT grace_until FROM subscriptions WHERE organization_id = ?").bind(s.orgId).first<{ grace_until: string }>())!.grace_until).toBeTruthy();
+  });
+
+  it("the free trial is one per person, not one per organisation, and it only opens Growth", async () => {
+    const s = await org(true);
+    await s.sub("sub_1", await s.price("growth"), "trialing", "growth");
+    expect(await s.plan()).toBe("growth");
+    const second = await s.h.createOrg(s.owner, "Segunda empresa");
+    expect((await s.owner.get(`/api/v1/orgs/${second}/billing`)).json.trialAvailable).toBe(false);
+    const r = await s.owner.post(`/api/v1/orgs/${second}/billing/checkout`, { planCode: "growth", acceptTerms: true });
+    expect(r.json.trialDays).toBe(0);
+    // Plans without a trial never open one.
+    expect((await s.owner.post(`/api/v1/orgs/${second}/billing/checkout`, { planCode: "agency", acceptTerms: true })).json.trialDays).toBe(0);
+  });
+
+  it("moving up is charged at that moment, as the terms say", async () => {
+    const s = await org();
+    const portal = s.stripe.calls.find((c) => c.path === "/billing_portal/configurations")!;
+    expect(portal.params.get("features[subscription_update][proration_behavior]")).toBe("always_invoice");
+  });
+
+  it("a payment is found even if the customer opened a second checkout afterwards and left it", async () => {
+    const s = await org(true);
+    await s.owner.post(`/api/v1/orgs/${s.orgId}/billing/checkout`, { planCode: "starter", acceptTerms: true });
+    await s.owner.post(`/api/v1/orgs/${s.orgId}/billing/checkout`, { planCode: "agency", acceptTerms: true });
+    const { results } = await s.h.db.prepare("SELECT entity_id AS id, after_redacted FROM audit_logs WHERE action = 'billing.checkout_start' ORDER BY rowid").all<{ id: string }>();
+    s.stripe.state.sessions[results[0]!.id] = { status: "complete", subscription: "sub_1", client_reference_id: s.orgId };
+    s.stripe.state.sessions[results[1]!.id] = { status: "open", subscription: null, client_reference_id: s.orgId };
+    s.stripe.state.subs["sub_1"] = { id: "sub_1", status: "active", customer: "cus_1", metadata: { organization_id: s.orgId, plan_code: "starter" }, items: { data: [{ price: { id: await s.price("starter") }, current_period_end: now() + 2_592_000 }] } };
+    await s.owner.post(`/api/v1/orgs/${s.orgId}/billing/sync`, {});
+    expect(await s.plan()).toBe("starter");
   });
 });
 

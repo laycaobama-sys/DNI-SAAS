@@ -4,6 +4,7 @@ import { Download, ExternalLink, Lightbulb, Play, Plus, RotateCcw } from "lucide
 import { ApiError, del, fmtDate, patch, post, timeAgo } from "../lib/api";
 import { useApi } from "../lib/hooks";
 import { Badge, Button, Card, EmptyState, ErrorState, Field, Notice, PageHeader, Select, Spinner, Textarea, TextField } from "../ui";
+import { GoogleAiSummary } from "./googleai";
 import { useOrgAccess } from "./org";
 
 type Engine = { key: string; label: string; vendor: string; status: "official_api" | "no_official_api"; mechanism: string; caveat: string };
@@ -278,6 +279,7 @@ export function GeoPage() {
               </button>
             </div>
           </div>
+          {!archived && <GoogleAiSummary orgId={orgId!} />}
           {lib.error && <ErrorState error={lib.error} onRetry={lib.reload} />}
           {lib.loading && !lib.data ? <Spinner /> : lib.data && <LibraryView key={brandId} orgId={orgId!} data={lib.data} archived={archived} canWrite={canWrite} reload={lib.reload} />}
         </div>
@@ -624,7 +626,7 @@ function AddPrompts({ base, data, onDone }: { base: string; data: Library; onDon
           {!sugg.profile.exists && <p className="mt-1 text-xs text-mute">Esta marca aún no tiene perfil: las sugerencias solo usan su nombre.</p>}
           {sugg.profile.exists && !sugg.profile.confirmed && <p className="mt-1 text-xs text-mute">El perfil de marca está sin confirmar: revisa cada sugerencia.</p>}
           {sugg.missing.length > 0 && <p className="mt-1 text-xs text-mute">Falta en el perfil: {sugg.missing.join(", ")}. No se inventa.</p>}
-          <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+          <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
             <TextField label="Sector (editable)" value={suggIn.sector} maxLength={80} onChange={(e) => setSuggIn({ ...suggIn, sector: e.target.value })} />
             <TextField label="Zona (editable)" value={suggIn.place} maxLength={80} onChange={(e) => setSuggIn({ ...suggIn, place: e.target.value })} />
             <Button type="button" variant="ghost" onClick={loadSuggestions} loading={busy}>

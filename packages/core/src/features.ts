@@ -38,6 +38,7 @@ export const FEATURES: FeatureInfo[] = [
       "Asesor de crecimiento con IA que responde con los datos observados de tu auditoría y cita la URL de evidencia.",
       "Aviso de las páginas que pierden clics en tu Search Console y borrador para actualizarlas (plan Growth o superior), sin IA; informe mensual por email.",
       "Conexión de solo lectura con Google Search Console y Google Analytics 4: datos observados de tu propia cuenta, con fuente y fecha.",
+      "Clics, impresiones y CTR que llegan desde los resúmenes con IA y el modo IA de Google, por día y por página: dato oficial de tu Search Console, en todos los planes.",
       "Monitor de visibilidad en IA por muestreo (no es cobertura total de todas las consultas reales).",
     ],
     menu: ["analyze", "audits", "advisor", "seo-tecnico", "search-console", "ai-visibility", "content"],
@@ -157,7 +158,7 @@ ${modules}
 ## En desarrollo (no disponible todavía)
 ${building.map((b) => `- ${b}`).join("\n")}
 
-## Planes y precios (EUR al mes, IVA aparte; anual = 2 meses gratis)
+## Planes y precios (EUR al mes, IVA aparte; anual = 16 % menos)
 ${PLAN_OFFERS.map((o) => `- ${o.name}: ${o.monthly === 0 ? "gratis" : `${o.monthly} € al mes o ${o.yearlyPerMonth} € al mes en anual`}${o.trialDays ? `, ${o.trialDays} días de prueba gratis` : ""}. ${o.tagline}.`).join("\n")}
 - Garantía medible de ${GUARANTEE.days} días en ${GUARANTEE.plans.map((c) => PLAN_OFFERS.find((o) => o.code === c)?.name ?? c).join(", ")}: condiciones en ${url}/legal/garantia
 

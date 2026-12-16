@@ -9,6 +9,7 @@ import {
   GUARANTEE,
   PauseInput,
   PLAN_OFFERS,
+  planRank,
   RETENTION_DISCOUNT,
   verifyStripeSignature,
   type GuaranteeResult,
@@ -40,7 +41,7 @@ const ACCESS_NOTE: Record<BillingAccess, string> = {
 
 const DAY_MS = 86_400_000;
 const GRACE_DAYS = 7;
-const TERMS_VERSION = "2026-11-23";
+const TERMS_VERSION = "2026-12-16";
 const iso = (unix: unknown) => (typeof unix === "number" ? new Date(unix * 1000).toISOString() : null);
 const fmtDate = (isoDate: string) => new Date(isoDate).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Madrid" });
 
@@ -96,7 +97,7 @@ billing.get("/billing", requireScope("billing:read"), async (c) => {
   const t = c.get("tenant");
   const plan = await orgPlan(c.env.DB, t.orgId);
   await ensureMonthlyGrant(c.env.DB, t.orgId, plan);
-  const [sub, ledger, plans, balance, admin, org, account] = await Promise.all([
+  const [sub, ledger, plans, balance, admin, org, account, trialUsed] = await Promise.all([
     c.env.DB.prepare(
       `SELECT plan_code, provider, status, current_period_end, updated_at, provider_customer_id IS NOT NULL AS has_customer, cancel_at_period_end,
               billing_interval, trial_end, paused_until, payment_failed_at, grace_until, started_at FROM subscriptions WHERE organization_id = ?`,
@@ -109,8 +110,9 @@ billing.get("/billing", requireScope("billing:read"), async (c) => {
     ).all(),
     creditBalance(c.env.DB, t.orgId),
     isPlatformAdmin(c.env, c.get("user") ?? null),
-    c.env.DB.prepare("SELECT trial_used_at, retention_offer_used_at FROM organizations WHERE id = ?").bind(t.orgId).first<{ trial_used_at: string | null; retention_offer_used_at: string | null }>(),
+    c.env.DB.prepare("SELECT retention_offer_used_at FROM organizations WHERE id = ?").bind(t.orgId).first<{ retention_offer_used_at: string | null }>(),
     accountStatus(c.env),
+    trialAlreadyUsed(c.env.DB, t.orgId, t.userId),
   ]);
   const access = billingAccess(c.env);
   const configured = await stripeConfigured(c.env);
@@ -126,7 +128,7 @@ billing.get("/billing", requireScope("billing:read"), async (c) => {
     balance,
     ledger: ledger.results,
     plans: plans.results,
-    trialAvailable: !org?.trial_used_at && !hadStripe,
+    trialAvailable: !hadStripe && !trialUsed,
     retentionOfferAvailable: !org?.retention_offer_used_at,
     cancelReasons: CANCEL_REASONS.map(({ key, label, offer }) => ({ key, label, offer })),
     retentionDiscount: { percentOff: RETENTION_DISCOUNT.percentOff, months: RETENTION_DISCOUNT.months },
@@ -153,6 +155,17 @@ const providerError = (msg: string) => (e: unknown) => {
   throw e;
 };
 
+/** The trial is spent once this organisation, or any other one owned by the same person, has used it. */
+async function trialAlreadyUsed(db: D1Database, orgId: string, userId: string): Promise<boolean> {
+  return !!(await db
+    .prepare(
+      `SELECT 1 FROM organizations o WHERE o.trial_used_at IS NOT NULL
+         AND (o.id = ?1 OR EXISTS (SELECT 1 FROM memberships m WHERE m.organization_id = o.id AND m.user_id = ?2 AND m.role = 'owner')) LIMIT 1`,
+    )
+    .bind(orgId, userId)
+    .first());
+}
+
 billing.post("/billing/checkout", requireScope("billing:manage"), async (c) => {
   const t = c.get("tenant");
   const db = c.env.DB;
@@ -170,17 +183,12 @@ billing.post("/billing/checkout", requireScope("billing:manage"), async (c) => {
   if (sub?.provider === "stripe" && ["active", "trialing", "past_due", "incomplete"].includes(sub.status)) {
     throw new ApiError(409, "subscription_exists", "Esta organización ya tiene una suscripción. Cambia de plan o cancela desde «Gestionar suscripción».");
   }
-  const org = await db.prepare("SELECT trial_used_at FROM organizations WHERE id = ?").bind(t.orgId).first<{ trial_used_at: string | null }>();
   // One free trial per organisation, only for plans that offer it and never after a previous Stripe subscription.
-  const trialDays = priceRow?.trial_days && !org?.trial_used_at && sub?.provider !== "stripe" ? priceRow.trial_days : 0;
+  const trialDays = priceRow?.trial_days && sub?.provider !== "stripe" && !(await trialAlreadyUsed(db, t.orgId, t.userId)) ? priceRow.trial_days : 0;
   const tax = await taxConfig(c.env);
   const user = c.get("user")!;
-  const session = await stripeApi<{ id: string; url: string }>(
-    c.env,
-    c.get("deps"),
-    "POST",
-    "/checkout/sessions",
-    {
+  const openCheckout = (customerId: string | null) =>
+    stripeApi<{ id: string; url: string }>(c.env, c.get("deps"), "POST", "/checkout/sessions", {
       mode: "subscription",
       "line_items[0][price]": priceId,
       "line_items[0][quantity]": 1,
@@ -188,7 +196,7 @@ billing.post("/billing/checkout", requireScope("billing:manage"), async (c) => {
       success_url: `${c.env.APP_ORIGIN}/app/o/${t.orgId}/billing?checkout=success`,
       cancel_url: `${c.env.APP_ORIGIN}/app/o/${t.orgId}/billing?checkout=cancel`,
       client_reference_id: t.orgId,
-      ...(sub?.provider_customer_id ? { customer: sub.provider_customer_id, "customer_update[address]": "auto", "customer_update[name]": "auto" } : { customer_email: user.email }),
+      ...(customerId ? { customer: customerId, "customer_update[address]": "auto", "customer_update[name]": "auto" } : { customer_email: user.email }),
       locale: "es",
       allow_promotion_codes: true,
       billing_address_collection: "required",
@@ -203,9 +211,15 @@ billing.post("/billing/checkout", requireScope("billing:manage"), async (c) => {
       "subscription_data[metadata][organization_id]": t.orgId,
       "subscription_data[metadata][plan_code]": planCode,
       ...(trialDays ? { "subscription_data[trial_period_days]": trialDays, "subscription_data[trial_settings][end_behavior][missing_payment_method]": "cancel" } : {}),
-    },
-    `checkout:${t.orgId}:${planCode}:${interval}:${Math.floor(Date.now() / 600_000)}`,
-  ).catch(providerError("Stripe no pudo crear la sesión de pago. No se ha realizado ningún cargo."));
+    }, `checkout:${t.orgId}:${planCode}:${interval}:${customerId ? "c" : "n"}:${Math.floor(Date.now() / 600_000)}`);
+  const session = await openCheckout(sub?.provider_customer_id ?? null)
+    .catch((e: unknown) => {
+      // The saved customer no longer exists in Stripe (deleted there, or created with test keys): start with a new one
+      // instead of blocking the sale. The webhook stores the new customer when the subscription begins.
+      if (e instanceof StripeApiError && e.code === "resource_missing" && e.param === "customer") return openCheckout(null);
+      throw e;
+    })
+    .catch(providerError("Stripe no pudo crear la sesión de pago. No se ha realizado ningún cargo."));
   if (!session.url?.startsWith("https://checkout.stripe.com/")) throw new ApiError(502, "provider_error", "Respuesta inesperada de Stripe.");
   await db.batch([
     // Consent to the terms and to the service starting now (the 14-day withdrawal right then lapses), with the terms version.
@@ -534,6 +548,13 @@ const SUB_STATUSES = ["active", "trialing", "past_due", "canceled", "incomplete"
 const mapStatus = (s: string) => (s === "unpaid" || s === "incomplete_expired" ? "canceled" : s === "paused" ? "past_due" : SUB_STATUSES.includes(s) ? s : "incomplete");
 const SUB_SYNC_EVENTS = new Set(["customer.subscription.created", "customer.subscription.updated", "customer.subscription.paused", "customer.subscription.resumed"]);
 
+/** The subscription an invoice belongs to (the field moved in Stripe's 2025 API versions). */
+function invoiceSubscription(invoice: Record<string, unknown>): string | undefined {
+  const parent = invoice["parent"] as { subscription_details?: { subscription?: unknown } } | null | undefined;
+  const id = parent?.subscription_details?.subscription ?? invoice["subscription"];
+  return typeof id === "string" ? id : undefined;
+}
+
 webhooks.post("/stripe", async (c) => {
   if (!(await webhooksAcceptedAsync(c.env))) {
     if ((billingEnabled(c.env) || stripeMode(c.env)) && !(await webhookSecrets(c.env)).length) throw new ApiError(503, "provider_not_configured", "Stripe no configurado.");
@@ -571,12 +592,21 @@ webhooks.post("/stripe", async (c) => {
     if (!orgId && customerId) {
       orgId = (await db.prepare("SELECT organization_id FROM subscriptions WHERE provider_customer_id = ?").bind(customerId).first<{ organization_id: string }>())?.organization_id;
     }
+    // The Stripe account also sells other products: a notification about an organisation we do not have is not ours.
+    if (orgId && !(await db.prepare("SELECT 1 FROM organizations WHERE id = ?").bind(orgId).first())) orgId = undefined;
+    // One customer may also buy another product of the same Stripe account: an invoice or reminder of a subscription
+    // that is not the one stored here says nothing about this plan.
+    const ofSub = event.type.startsWith("invoice.") ? invoiceSubscription(obj) : event.type === "customer.subscription.trial_will_end" ? obj["id"] : undefined;
+    if (orgId && typeof ofSub === "string") {
+      const cur = await db.prepare("SELECT provider_sub_id FROM subscriptions WHERE organization_id = ? AND provider = 'stripe'").bind(orgId).first<{ provider_sub_id: string | null }>();
+      if (cur?.provider_sub_id && cur.provider_sub_id !== ofSub) orgId = undefined;
+    }
     const now = nowIso();
     let handled = false;
     if (orgId && (event.type === "checkout.session.completed" || SUB_SYNC_EVENTS.has(event.type))) {
       handled = await applySubscriptionState(c.env, { type: event.type, obj, created, eventId: event.id, orgId, customerId, meta });
     } else if (orgId && event.type === "customer.subscription.deleted") {
-      await applySubscriptionDeleted(db, orgId, created, event.id);
+      await applySubscriptionDeleted(db, orgId, created, event.id, typeof obj["id"] === "string" ? (obj["id"] as string) : undefined);
       handled = true;
     } else if (orgId && event.type === "invoice.payment_failed") {
       const r = await db
@@ -597,10 +627,10 @@ webhooks.post("/stripe", async (c) => {
       const sub = await db.prepare("SELECT plan_code, status, paused_until FROM subscriptions WHERE organization_id = ? AND provider = 'stripe'").bind(orgId).first<{ plan_code: string; status: string; paused_until: string | null }>();
       await db.batch([
         db
-          .prepare("UPDATE subscriptions SET payment_failed_at = NULL, grace_until = NULL, started_at = COALESCE(started_at, ?), updated_at = ? WHERE organization_id = ? AND provider = 'stripe'")
+          .prepare("UPDATE subscriptions SET payment_failed_at = NULL, grace_until = NULL, upgrade_from_plan = NULL, started_at = COALESCE(started_at, ?), updated_at = ? WHERE organization_id = ? AND provider = 'stripe'")
           .bind(amountPaid > 0 ? now : null, now, orgId),
         ...(sub && sub.status !== "canceled" && !sub.paused_until ? [db.prepare("UPDATE organizations SET plan_code = ? WHERE id = ?").bind(sub.plan_code, orgId)] : []),
-        auditStmt(db, { organizationId: orgId, actorUserId: null, action: "billing.invoice_paid", entityType: "subscription", after: { eventId: event.id, amountPaid } }),
+        auditStmt(db, { organizationId: orgId, actorUserId: null, action: "billing.invoice_paid", entityType: "subscription", after: { eventId: event.id, amountPaid, at: created } }),
       ]);
       handled = true;
     } else if (orgId && event.type === "customer.subscription.trial_will_end") {
@@ -652,29 +682,37 @@ export async function applySubscriptionState(env: Env, input: StripeStateInput):
   const event = { id: input.eventId, type: eventType };
   const isSubEvent = SUB_SYNC_EVENTS.has(eventType);
   const now = nowIso();
-  // The plan comes from the subscribed price (portal plan/interval changes), falling back to our own metadata.
-  const items = (obj["items"] as { data?: Array<{ price?: { id?: string; recurring?: { interval?: string } }; current_period_end?: number }> } | undefined)?.data ?? [];
+  // The plan is the one of the price being charged (portal plan/interval changes included).
+  const items = (obj["items"] as { data?: Array<{ price?: { id?: string; product?: string; recurring?: { interval?: string } }; current_period_end?: number }> } | undefined)?.data ?? [];
   const priceId = items[0]?.price?.id;
   const byPrice = priceId
     ? await db.prepare("SELECT code, CASE WHEN stripe_price_id_year = ? THEN 'year' ELSE 'month' END AS interval FROM plans WHERE stripe_price_id = ? OR stripe_price_id_year = ?").bind(priceId, priceId, priceId).first<{ code: string; interval: string }>()
     : null;
-  const planCode = byPrice?.code ?? meta["plan_code"];
   const interval = items[0]?.price?.recurring?.interval ?? byPrice?.interval ?? meta["interval"] ?? null;
-  const org = await db.prepare("SELECT id FROM organizations WHERE id = ?").bind(orgId).first();
-  const plan = org && planCode ? await getPlan(db, planCode).catch(() => null) : null;
+  const org = await db.prepare("SELECT id, plan_code FROM organizations WHERE id = ?").bind(orgId).first<{ id: string; plan_code: string }>();
   const prev = await db
-    .prepare("SELECT provider_event_at, payment_failed_at, grace_until, status, plan_code, provider, provider_sub_id FROM subscriptions WHERE organization_id = ?")
+    .prepare("SELECT provider_event_at, payment_failed_at, grace_until, status, plan_code, provider, provider_sub_id, upgrade_from_plan FROM subscriptions WHERE organization_id = ?")
     .bind(orgId)
-    .first<{ provider_event_at: number | null; payment_failed_at: string | null; grace_until: string | null; status: string | null; plan_code: string | null; provider: string | null; provider_sub_id: string | null }>();
+    .first<{ provider_event_at: number | null; payment_failed_at: string | null; grace_until: string | null; status: string | null; plan_code: string | null; provider: string | null; provider_sub_id: string | null; upgrade_from_plan: string | null }>();
+  const eventSubId = (eventType === "checkout.session.completed" ? obj["subscription"] : obj["id"]) as string | undefined;
+  const knownSub = prev?.provider === "stripe" && !!eventSubId && prev.provider_sub_id === eventSubId;
+  // A price that is no longer in our catalogue (a customer who keeps an older price) still names its product, one
+  // per plan. The metadata only says what was bought on day one, so it never decides once the plan may have changed.
+  const product = items[0]?.price?.product;
+  const byProduct = typeof product === "string" ? /^dni_growth_([a-z]+)$/.exec(product)?.[1] : undefined;
+  // A subscription to something else sold from the same Stripe account is not a plan of ours.
+  const foreign = typeof product === "string" && !byProduct && !byPrice;
+  const planCode = byPrice?.code ?? byProduct ?? (knownSub && prev.status !== "canceled" && prev.plan_code ? prev.plan_code : foreign ? undefined : meta["plan_code"]);
+  const plan = org && planCode ? await getPlan(db, planCode).catch(() => null) : null;
   const stale = isSubEvent && typeof prev?.provider_event_at === "number" && prev.provider_event_at > created;
   if (org && plan && planCode && !stale) {
-    const subId = (event.type === "checkout.session.completed" ? obj["subscription"] : obj["id"]) as string | undefined;
+    const subId = eventSubId;
     // Subscription events are the authority on status. A checkout event only says how the checkout ended, and
     // when the subscription's own event already arrived (order is not guaranteed) its status is kept, so a
     // trial is never shown as a paid subscription and a pending bank payment never opens the plan early.
     const fromCheckout = event.type === "checkout.session.completed";
-    const sameSub = fromCheckout && prev?.provider === "stripe" && !!subId && prev.provider_sub_id === subId && !!prev.status;
-    const status = fromCheckout ? (sameSub ? prev!.status! : checkoutStatus(obj)) : mapStatus(String(obj["status"] ?? "active"));
+    const sameSub = fromCheckout && knownSub && !!prev.status;
+    const status = fromCheckout ? (sameSub ? prev.status! : checkoutStatus(obj)) : mapStatus(String(obj["status"] ?? "incomplete"));
     const periodEndRaw = typeof obj["current_period_end"] === "number" ? (obj["current_period_end"] as number) : items[0]?.current_period_end;
     const periodEnd = iso(periodEndRaw);
     const pause = isSubEvent ? (obj["pause_collection"] as { resumes_at?: number } | null | undefined) : undefined;
@@ -685,13 +723,31 @@ export async function applySubscriptionState(env: Env, input: StripeStateInput):
     const graceUntil = status === "past_due" ? (prev?.grace_until ?? new Date(Date.parse(failedAt!) + GRACE_DAYS * DAY_MS).toISOString()) : null;
     const inGrace = status === "past_due" && !!graceUntil && Date.parse(graceUntil) > Date.now();
     const paid = ((status === "active" || status === "trialing") && !pausedUntil) || (inGrace && !pausedUntil);
+    // News about a different subscription (an old one ending, an abandoned payment) never touches the one that is paid.
+    if (!paid && !knownSub && hasLiveSub(prev)) {
+      await auditStmt(db, { organizationId: orgId, actorUserId: null, action: "billing.other_subscription_ignored", entityType: "subscription", after: { eventId: event.id, status } }).run();
+      return true;
+    }
+    // Moving up opens the new plan at once, but Stripe applies it even when the card is declined. Until that charge
+    // is paid we remember the plan they came from, and a failed charge leaves them on it, never on the dearer one.
+    const upgraded = knownSub && (prev.status === "active" || prev.status === "trialing") && !!prev.plan_code && planRank(planCode) > planRank(prev.plan_code);
+    // Stripe does not guarantee the order: the paid invoice of this same change may have arrived first.
+    const paidJustNow =
+      upgraded &&
+      !!(await db
+        .prepare("SELECT 1 FROM audit_logs WHERE organization_id = ? AND action = 'billing.invoice_paid' AND CAST(json_extract(after_redacted, '$.at') AS INTEGER) >= ? LIMIT 1")
+        .bind(orgId, created - 30)
+        .first());
+    const stillPending = knownSub ? (prev.upgrade_from_plan ?? null) : null;
+    const upgradeFrom = planRank(planCode) <= planRank(stillPending ?? "free") ? null : upgraded && !paidJustNow ? (stillPending ?? prev.plan_code) : stillPending;
+    const opened = !paid ? "free" : status === "past_due" && upgradeFrom ? upgradeFrom : planCode;
     const cancelScheduled = isSubEvent && (obj["cancel_at_period_end"] === true || typeof obj["cancel_at"] === "number") ? 1 : 0;
     await db.batch([
       db
         .prepare(
           `INSERT INTO subscriptions (id, organization_id, plan_code, provider, provider_sub_id, provider_customer_id, status, current_period_end, provider_event_at, cancel_at_period_end,
-             billing_interval, trial_end, paused_until, payment_failed_at, grace_until, started_at)
-           VALUES (?, ?, ?, 'stripe', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             billing_interval, trial_end, paused_until, payment_failed_at, grace_until, started_at, upgrade_from_plan)
+           VALUES (?, ?, ?, 'stripe', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT(organization_id) DO UPDATE SET plan_code = excluded.plan_code, provider = 'stripe',
              provider_sub_id = COALESCE(excluded.provider_sub_id, subscriptions.provider_sub_id),
              provider_customer_id = COALESCE(excluded.provider_customer_id, subscriptions.provider_customer_id),
@@ -701,7 +757,7 @@ export async function applySubscriptionState(env: Env, input: StripeStateInput):
              billing_interval = COALESCE(excluded.billing_interval, subscriptions.billing_interval),
              trial_end = CASE WHEN ? THEN excluded.trial_end ELSE subscriptions.trial_end END,
              paused_until = CASE WHEN ? THEN excluded.paused_until ELSE subscriptions.paused_until END,
-             payment_failed_at = excluded.payment_failed_at, grace_until = excluded.grace_until,
+             payment_failed_at = excluded.payment_failed_at, grace_until = excluded.grace_until, upgrade_from_plan = excluded.upgrade_from_plan,
              started_at = CASE WHEN subscriptions.status = 'canceled' OR subscriptions.provider <> 'stripe' THEN excluded.started_at ELSE COALESCE(subscriptions.started_at, excluded.started_at) END,
              updated_at = ?`,
         )
@@ -721,15 +777,16 @@ export async function applySubscriptionState(env: Env, input: StripeStateInput):
           failedAt,
           graceUntil,
           paid ? now : null,
+          upgradeFrom,
           isSubEvent ? 1 : 0,
           isSubEvent ? 1 : 0,
           isSubEvent ? 1 : 0,
           now,
         ),
-      db.prepare("UPDATE organizations SET plan_code = ? WHERE id = ?").bind(paid ? planCode : "free", orgId),
+      db.prepare("UPDATE organizations SET plan_code = ? WHERE id = ?").bind(opened, orgId),
       ...(status === "trialing" ? [db.prepare("UPDATE organizations SET trial_used_at = COALESCE(trial_used_at, ?) WHERE id = ?").bind(now, orgId)] : []),
-      ...(paid ? [grantStmt(db, orgId, plan.limits.monthlyCredits, `grant:${orgId}:${monthKey()}:${planCode}`, "plan_upgrade", "stripe")] : []),
-      auditStmt(db, { organizationId: orgId, actorUserId: null, action: "billing.subscription_sync", entityType: "subscription", after: { planCode, status, interval, paused: !!pausedUntil, eventId: event.id } }),
+      ...(opened === planCode ? [grantStmt(db, orgId, plan.limits.monthlyCredits, `grant:${orgId}:${monthKey()}:${planCode}`, "plan_upgrade", "stripe")] : []),
+      auditStmt(db, { organizationId: orgId, actorUserId: null, action: "billing.subscription_sync", entityType: "subscription", after: { planCode, opened, status, interval, paused: !!pausedUntil, eventId: event.id } }),
     ]);
     // Product funnel (cookieless, no personal data): first trial, first paid period, plan upgrades.
     const wasStripe = prev?.provider === "stripe" && prev.status !== "canceled";
@@ -745,12 +802,24 @@ export async function applySubscriptionState(env: Env, input: StripeStateInput):
   return stale;
 }
 
-/** The subscription no longer exists in Stripe: back to Free, nothing deleted. */
-export async function applySubscriptionDeleted(db: D1Database, orgId: string, created: number, eventId: string): Promise<void> {
+/** The organisation already has a subscription that Stripe is charging (or about to retry). */
+const hasLiveSub = (s: { provider: string | null; provider_sub_id: string | null; status: string | null } | null): boolean =>
+  s?.provider === "stripe" && !!s.provider_sub_id && ["active", "trialing", "past_due"].includes(s.status ?? "");
+
+/**
+ * The subscription no longer exists in Stripe: back to Free, nothing deleted. If it is not the one this organisation
+ * is paying for (an older one ended after a new purchase), the paid plan stays untouched.
+ */
+export async function applySubscriptionDeleted(db: D1Database, orgId: string, created: number, eventId: string, subId?: string): Promise<void> {
   const now = nowIso();
+  const cur = await db.prepare("SELECT provider, provider_sub_id, status FROM subscriptions WHERE organization_id = ?").bind(orgId).first<{ provider: string | null; provider_sub_id: string | null; status: string | null }>();
+  if (subId && cur && cur.provider_sub_id !== subId && hasLiveSub(cur)) {
+    await auditStmt(db, { organizationId: orgId, actorUserId: null, action: "billing.other_subscription_ignored", entityType: "subscription", after: { eventId, status: "deleted" } }).run();
+    return;
+  }
   await db.batch([
     db
-      .prepare("UPDATE subscriptions SET status = 'canceled', plan_code = 'free', cancel_at_period_end = 0, paused_until = NULL, payment_failed_at = NULL, grace_until = NULL, provider_event_at = ?, updated_at = ? WHERE organization_id = ?")
+      .prepare("UPDATE subscriptions SET status = 'canceled', plan_code = 'free', cancel_at_period_end = 0, paused_until = NULL, payment_failed_at = NULL, grace_until = NULL, upgrade_from_plan = NULL, provider_event_at = ?, updated_at = ? WHERE organization_id = ?")
       .bind(created, now, orgId),
     db.prepare("UPDATE organizations SET plan_code = 'free' WHERE id = ?").bind(orgId),
     auditStmt(db, { organizationId: orgId, actorUserId: null, action: "billing.subscription_canceled", entityType: "subscription", after: { eventId } }),
@@ -781,7 +850,7 @@ export async function reconcileStripe(env: Env, deps: Deps, opts: { orgId?: stri
   const applySub = async (orgId: string, sub: Sub, reason: string) => {
     // Never apply a subscription that belongs to another organisation.
     if (sub.metadata?.organization_id && sub.metadata.organization_id !== orgId) return false;
-    if (sub.status === "canceled" || sub.status === "incomplete_expired") await applySubscriptionDeleted(db, orgId, nowSec(), `reconcile:${sub.id}:${reason}`);
+    if (sub.status === "canceled" || sub.status === "incomplete_expired") await applySubscriptionDeleted(db, orgId, nowSec(), `reconcile:${sub.id}:${reason}`, sub.id);
     else
       await applySubscriptionState(env, {
         type: "customer.subscription.updated",
@@ -810,14 +879,15 @@ export async function reconcileStripe(env: Env, deps: Deps, opts: { orgId?: stri
     .all<{ organization_id: string; entity_id: string; created_at: string }>();
   const seen = new Set<string>();
   for (const row of checkouts) {
+    // Someone may pay one checkout and open another one later: look until one was completed.
     if (seen.has(row.organization_id)) continue;
-    seen.add(row.organization_id);
     checked++;
     try {
       const session = await stripeApi<{ status?: string; subscription?: string | null; client_reference_id?: string | null }>(env, deps, "GET", `/checkout/sessions/${row.entity_id}`, {});
       if (session.client_reference_id && session.client_reference_id !== row.organization_id) continue;
       if (session.status !== "complete" || !session.subscription) continue;
       const sub = await stripeApi<Sub>(env, deps, "GET", `/subscriptions/${session.subscription}`, {});
+      seen.add(row.organization_id);
       await applySub(row.organization_id, sub, "checkout");
     } catch (e) {
       log("warn", "billing.reconcile_checkout_failed", { error: e instanceof StripeApiError ? e.code : String(e).slice(0, 120) });

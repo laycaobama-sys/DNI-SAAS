@@ -102,11 +102,12 @@ describe("ErrorBoundary (B2)", () => {
 
 describe("answer of the advisor", () => {
   it("shows headings, lists and bold without raw Markdown and never injects HTML", () => {
-    const { container } = render(<Answer text={"### 1. Metadatos\nFalta la **meta description**.\n* Escribe `title`\n* Revisa\n\n1. Uno\n2. Dos\n<img src=x onerror=alert(1)>"} />);
+    const { container } = render(<Answer text={"### 1. Metadatos\nFalta la **meta description**.\n* Escribe una *meta description* y el `title`\n* Revisa\n\n1. Uno\n2. Dos\n<img src=x onerror=alert(1)>"} />);
     expect(container.querySelector("h3")?.textContent).toBe("1. Metadatos");
     expect(container.querySelectorAll("ul li")).toHaveLength(2);
     expect(container.querySelectorAll("ol li")).toHaveLength(2);
     expect(container.querySelector("strong")?.textContent).toBe("meta description");
+    expect(container.querySelector("em")?.textContent).toBe("meta description");
     expect(container.querySelector("img")).toBeNull();
     expect(container.textContent).not.toMatch(/###|\*|`/);
   });

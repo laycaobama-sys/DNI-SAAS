@@ -242,7 +242,7 @@ export function buildGeoRecommendations(input: GeoRecInput): GeoRecommendation[]
       target: { type: "site", url: input.site.origin ? `${input.site.origin}/llms.txt` : null, title: "/llms.txt", reason: "Archivo en la raíz del dominio." },
       draft: null,
       evidence: [],
-      limitations: [...siteLimits, "Ningún motor principal ha confirmado públicamente que use llms.txt para decidir sus respuestas."],
+      limitations: [...siteLimits, "Google ha confirmado que ignora llms.txt, también en sus respuestas con IA. Ningún otro motor principal ha confirmado públicamente que lo use para decidir a quién cita."],
       measurement: "derived",
     });
 

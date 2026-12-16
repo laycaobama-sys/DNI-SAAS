@@ -79,7 +79,7 @@ describe("public blog and dynamic sitemap", () => {
     expect(page.json).toContain("<h1>Cómo preparar la imagen social de tu web</h1>");
     expect(page.json.match(/<h1>/g)).toHaveLength(1);
     expect(page.json).toContain('"@type":"BlogPosting"');
-    expect(page.json).toContain("Revisado y aprobado por una persona");
+    expect(page.json).toContain("Escrito con ayuda de inteligencia artificial");
     expect(page.json).not.toMatch(/<script>alert/);
     expect(page.json).not.toContain('href="javascript:');
     expect((await anon.get("/blog")).json).toContain('href="/blog/como-preparar-la-imagen-social-de-tu-web"');

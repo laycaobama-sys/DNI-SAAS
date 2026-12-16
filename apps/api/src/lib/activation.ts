@@ -126,13 +126,15 @@ export async function activationFor(db: D1Database, orgId: string): Promise<Acti
       note: contentAllowed ? undefined : "El estudio de contenidos está incluido desde el plan Starter (o en la prueba de 7 días de Growth).",
     },
   ];
-  const done = steps.filter((s) => s.status === "done").length;
+  // A step that needs a higher plan is not shown: the guide only asks for things this customer can do today.
+  const visible = steps.filter((s) => s.status !== "locked");
+  const done = visible.filter((s) => s.status === "done").length;
   return {
-    steps,
+    steps: visible,
     done,
-    total: steps.length,
-    percent: Math.round((100 * done) / steps.length),
-    next: steps.find((s) => s.status === "pending")?.key ?? null,
+    total: visible.length,
+    percent: Math.round((100 * done) / visible.length),
+    next: visible.find((s) => s.status === "pending")?.key ?? null,
     publishingMode: onboarding?.publishing_mode ?? null,
     articlesPerWeek: onboarding?.articles_per_week ?? null,
     publicAudit: audit ?? null,

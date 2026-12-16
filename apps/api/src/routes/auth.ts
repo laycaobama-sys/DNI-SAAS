@@ -183,7 +183,7 @@ auth.get("/me", async (c) => {
     c.env.DB.prepare(
       // effective_plan: a client organisation on «free» uses its agency's plan (same rule as orgPlan()).
       `SELECT o.id, o.name, o.slug, o.plan_code, o.status, m.role,
-              CASE WHEN o.plan_code = 'free' AND a.plan_code IS NOT NULL THEN a.plan_code ELSE o.plan_code END AS effective_plan
+              CASE WHEN o.plan_code = 'free' AND a.plan_code = 'agency' THEN a.plan_code ELSE o.plan_code END AS effective_plan
        FROM memberships m JOIN organizations o ON o.id = m.organization_id LEFT JOIN organizations a ON a.id = o.agency_org_id
        WHERE m.user_id = ? AND m.status = 'active' AND o.deleted_at IS NULL ORDER BY o.created_at`,
     )

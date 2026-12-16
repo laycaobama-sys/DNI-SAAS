@@ -149,6 +149,7 @@ describe("report for clients: audit, CRM and white label", () => {
   it("a read-only client sees the report but not the CRM totals", async () => {
     const { h, alice, orgA, brandA } = await setup();
     await alice.post(`/api/v1/orgs/${orgA}/crm/leads`, { name: "Persona", email: "p@example.com" });
+    await h.db.prepare("UPDATE organizations SET plan_code = 'growth' WHERE id = ?").bind(orgA).run();
     const viewer = await h.invite(alice, orgA, "cliente@a.es", "client_viewer");
     const r = await viewer.get(`/api/v1/orgs/${orgA}/reports/performance?brandId=${brandA}`);
     expect(r.status).toBe(200);

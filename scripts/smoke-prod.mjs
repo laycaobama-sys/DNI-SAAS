@@ -29,6 +29,10 @@ const PAGES = [
   "/robots.txt",
   "/sitemap.xml",
   "/llms.txt",
+  "/llms-full.txt",
+  "/glosario",
+  "/novedades",
+  "/para-asistentes-ia",
   "/app/login",
 ];
 
@@ -42,6 +46,22 @@ for (const p of PAGES) {
   }
 }
 ok((await get("/guia/contenido")).status === 404, "la guía no se sirve sin enlace confirmado");
+
+// Product videos: byte ranges are what lets a phone play them and jump to a chapter.
+for (const plan of ["free", "starter", "growth", "pro", "agency"]) {
+  const v = await get(`/demo/${plan}.mp4`, { headers: { range: "bytes=0-1" } });
+  ok(v.status === 206 && v.headers.get("content-type") === "video/mp4" && (await v.arrayBuffer()).byteLength === 2, `vídeo del plan ${plan} → ${v.status}`);
+  const img = await get(`/demo/${plan}.webp`);
+  ok(img.status === 200 && (await img.arrayBuffer()).byteLength > 5000, `portada del vídeo ${plan} → ${img.status}`);
+}
+
+// Public MCP server for assistants (read-only).
+const mcp = await get("/mcp", {
+  method: "POST",
+  headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+  body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+});
+ok(mcp.status === 200 && (await mcp.text()).includes('"tools"'), `servidor MCP público → ${mcp.status}`);
 
 const status = await (await get("/api/v1/public/status")).json();
 for (const c of status.checks ?? []) ok(c.ok !== false, `/estado · ${c.label}: ${c.detail ?? (c.ok ? "ok" : "sin datos")}`);

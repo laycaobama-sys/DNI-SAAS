@@ -27,8 +27,16 @@ import { completeGoogleConnect, disconnectGoogle, startGoogleConnect } from "./g
 export const GSC_CAVEATS = [
   "Datos de Google Search Console con estado «final»: los últimos 2-3 días aún no aparecen.",
   "Google omite consultas anónimas o poco frecuentes por privacidad: la suma de consultas no coincide con el total.",
-  "Clics e impresiones son de la Búsqueda de Google (web); no incluyen otros buscadores ni respuestas de IA.",
+  "Clics e impresiones son de la Búsqueda de Google (web), con sus resúmenes y su modo IA incluidos; no incluyen otros buscadores ni asistentes como ChatGPT.",
   "Search Console no garantiza posiciones futuras: describe el pasado observado.",
+];
+
+/** Same idea for the figures of Google's generative AI features. */
+export const GSC_AI_CAVEATS = [
+  "Ya están incluidos en los totales de arriba: no hay que sumarlos.",
+  "Google no da las consultas ni la posición media de esta parte, solo clics, impresiones y CTR.",
+  "Solo Google (resúmenes con IA y modo IA). No mide ChatGPT, Perplexity ni otros asistentes.",
+  "Hay datos desde el 18 de mayo de 2026. Aparecer ahí lo decide Google y no se puede garantizar.",
 ];
 
 export const searchConsole = new Hono<AppEnv>();
@@ -44,9 +52,9 @@ searchConsole.get("/search-console", requireScope("audit_results:read"), async (
     .first<{ id: string; status: string; scopes_json: string; account_ref: string | null; last_sync_at: string | null; last_error: string | null; created_at: string }>();
   const canSeeAccount = can(t.role, "integrations:read");
   const { results: props } = await db
-    .prepare("SELECT id, site_url, permission_level, selected, last_sync_at, last_error FROM gsc_properties WHERE organization_id = ? ORDER BY selected DESC, site_url")
+    .prepare("SELECT id, site_url, permission_level, selected, last_sync_at, last_error, ai_checked_at, ai_error FROM gsc_properties WHERE organization_id = ? ORDER BY selected DESC, site_url")
     .bind(t.orgId)
-    .all<{ id: string; site_url: string; permission_level: string; selected: number; last_sync_at: string | null; last_error: string | null }>();
+    .all<{ id: string; site_url: string; permission_level: string; selected: number; last_sync_at: string | null; last_error: string | null; ai_checked_at: string | null; ai_error: string | null }>();
   const sel = props.find((p) => p.selected === 1) ?? null;
   const activeJob = await db
     .prepare("SELECT id, state, progress, created_at FROM jobs WHERE organization_id = ? AND kind = 'gsc_sync' AND state IN ('queued','validating','running') ORDER BY created_at DESC LIMIT 1")
@@ -99,6 +107,35 @@ searchConsole.get("/search-console", requireScope("audit_results:read"), async (
           pages: decliningPages(curPages, prevPages, { currentComplete: curPages.length < GSC_PAGE_ROWS }).map((d) => ({ ...d, advice: DECLINE_REASON_LABEL[d.reason] })),
         }
       : null;
+    const [aiDaily, aiPages] = await Promise.all([
+      db
+        .prepare("SELECT date, clicks, impressions, ctr FROM gsc_ai_daily WHERE organization_id = ? AND property_id = ? ORDER BY date DESC LIMIT 90")
+        .bind(t.orgId, sel.id)
+        .all<{ date: string; clicks: number; impressions: number; ctr: number }>(),
+      db
+        .prepare("SELECT key, clicks, impressions, ctr, period_start, period_end FROM gsc_ai_pages WHERE organization_id = ? AND property_id = ? ORDER BY clicks DESC, impressions DESC LIMIT 10")
+        .bind(t.orgId, sel.id)
+        .all(),
+    ]);
+    // Google only returns the days with impressions, so both periods follow the calendar, not the rows.
+    const dayBefore = (n: number) => new Date(Date.parse(sel.ai_checked_at ?? nowIso()) - n * 86_400_000).toISOString().slice(0, 10);
+    const aiSum = (start: string, end: string) => {
+      const rows = aiDaily.results.filter((r) => r.date >= start && r.date <= end);
+      const clicks = rows.reduce((a, r) => a + num(r.clicks), 0);
+      const impressions = rows.reduce((a, r) => a + num(r.impressions), 0);
+      return { start, end, clicks, impressions, ctr: impressions ? clicks / impressions : null };
+    };
+    const generativeAi = {
+      source: "Google Search Console API · searchAnalytics.query (scope=generativeAi, dataState=final)",
+      measurement: "observed",
+      checkedAt: sel.ai_checked_at,
+      error: sel.ai_error,
+      totals: sel.ai_checked_at ? aiSum(dayBefore(28), dayBefore(1)) : null,
+      previousTotals: sel.ai_checked_at ? aiSum(dayBefore(56), dayBefore(29)) : null,
+      daily: aiDaily.results.slice().reverse(),
+      topPages: aiPages.results,
+      caveats: GSC_AI_CAVEATS,
+    };
     report = {
       propertyId: sel.id,
       siteUrl: sel.site_url,
@@ -114,6 +151,7 @@ searchConsole.get("/search-console", requireScope("audit_results:read"), async (
       topQueries: await top("query"),
       topPages: await top("page"),
       declining,
+      generativeAi,
       caveats: GSC_CAVEATS,
     };
   }
@@ -226,7 +264,9 @@ searchConsole.delete("/search-console/property", requireScope("integrations:mana
           db.prepare("DELETE FROM gsc_daily_metrics WHERE organization_id = ? AND property_id = ?").bind(t.orgId, p.id),
           db.prepare("DELETE FROM gsc_top_rows WHERE organization_id = ? AND property_id = ?").bind(t.orgId, p.id),
           db.prepare("DELETE FROM gsc_page_prev WHERE organization_id = ? AND property_id = ?").bind(t.orgId, p.id),
-          db.prepare("UPDATE gsc_properties SET last_sync_at = NULL, last_error = NULL WHERE organization_id = ? AND id = ?").bind(t.orgId, p.id),
+          db.prepare("DELETE FROM gsc_ai_daily WHERE organization_id = ? AND property_id = ?").bind(t.orgId, p.id),
+          db.prepare("DELETE FROM gsc_ai_pages WHERE organization_id = ? AND property_id = ?").bind(t.orgId, p.id),
+          db.prepare("UPDATE gsc_properties SET last_sync_at = NULL, last_error = NULL, ai_checked_at = NULL, ai_error = NULL WHERE organization_id = ? AND id = ?").bind(t.orgId, p.id),
         ]
       : []),
     auditStmt(db, {

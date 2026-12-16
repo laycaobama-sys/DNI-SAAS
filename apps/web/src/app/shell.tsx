@@ -45,7 +45,7 @@ import { ROLE_LABELS } from "./pages/org";
 import { AdminBypassNotice, PlanLockedPanel, usePlanAccess } from "./planaccess";
 import { ErrorBoundary } from "./errorboundary";
 import { UsageBanner } from "./usage";
-import { ChevronDown, Lock, ShieldAlert, ShieldCheck } from "lucide-react";
+import { ShieldAlert, ShieldCheck } from "lucide-react";
 
 export const MODULES: Record<string, { label: string; description: string }> = {
   "seo-tecnico": { label: "SEO técnico", description: "Rastreos programados, histórico, hreflang, enlaces rotos y Core Web Vitals con datos de campo." },
@@ -115,36 +115,6 @@ export function MenuStatus({ module }: { module: string }) {
       {b.label}
       <span className="sr-only">: {b.title}</span>
     </span>
-  );
-}
-
-/** Modules outside the customer's plan: one collapsed group at the end, never mixed with what they can use. */
-function LockedModules({ groups, plan, bypass, filter }: { groups: Array<{ section: string; items: NavItem[] }>; plan: string; bypass: boolean; filter: string }) {
-  if (bypass) return null;
-  const q = norm(filter.trim());
-  const locked = groups
-    .flatMap((g) => g.items.map((it) => ({ ...it, section: g.section })))
-    .filter((it) => !menuShowsModule(plan, it.module, false))
-    .filter((it) => !q || norm(it.label + " " + it.section).includes(q));
-  if (!locked.length) return null;
-  return (
-    <details className="group/locked mb-4" open={!!q}>
-      <summary className="flex cursor-pointer list-none items-center justify-between rounded-lg px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-mute hover:bg-surface-2 [&::-webkit-details-marker]:hidden">
-        <span>Disponible en otros planes ({locked.length})</span>
-        <ChevronDown className="size-3.5 transition group-open/locked:rotate-180" aria-hidden />
-      </summary>
-      <ul className="mt-1">
-        {locked.map((it) => (
-          <li key={it.label}>
-            <NavLink to={it.to} title={`${it.label}: incluido desde el plan ${PLAN_LABEL[requiredPlan(it.module)]}`} className="flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm leading-snug text-mute/80 transition hover:bg-surface-2 hover:text-ink">
-              <Lock className="size-4 shrink-0" aria-hidden />
-              <span className="min-w-0 flex-1 break-words">{it.label}</span>
-              <span className="shrink-0 text-[10px] font-semibold">{PLAN_LABEL[requiredPlan(it.module)]}</span>
-            </NavLink>
-          </li>
-        ))}
-      </ul>
-    </details>
   );
 }
 
@@ -275,7 +245,6 @@ export function AppShell() {
             </ul>
           </div>
         ))}
-        <LockedModules groups={navFor(orgId)} plan={access.plan} bypass={access.bypass} filter={filter} />
       </nav>
       {!access.bypass && access.plan !== "agency" && (
         <div className="px-3 pb-3">
@@ -318,7 +287,7 @@ export function AppShell() {
   );
 
   return (
-    <div className="min-h-full overflow-x-clip lg:grid lg:grid-cols-[272px_1fr] print:block" style={accentStyle}>
+    <div className="min-h-full overflow-x-clip lg:grid lg:grid-cols-[272px_minmax(0,1fr)] print:block" style={accentStyle}>
       <aside className="sticky top-0 hidden h-dvh border-r border-line bg-bg lg:block print:hidden">{sidebar}</aside>
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">

@@ -100,7 +100,7 @@ TOOLS = [
       <div class="tool-out" data-out aria-live="polite"></div>""",
         "how": """      <h2>Qué hacer con el archivo</h2>
       <p>Guárdalo como <code>llms.txt</code> y súbelo a la raíz de tu dominio para que esté en <code>https://tuweb.com/llms.txt</code>. En WordPress puedes subirlo por FTP o con el gestor de archivos de tu alojamiento.</p>
-      <p>Es una propuesta abierta (llmstxt.org), no un estándar oficial: no garantiza que ningún asistente te cite. Ayuda a que, cuando un asistente lea tu web, entienda rápido qué ofreces y dónde está cada cosa. Incluye solo páginas públicas y con información verdadera.</p>""",
+      <p>Es una propuesta abierta (llmstxt.org), no un estándar oficial: no garantiza que ningún asistente te cite, y Google dice que lo ignora. Ayuda a que, cuando un asistente lea tu web, entienda rápido qué ofreces y dónde está cada cosa. Incluye solo páginas públicas y con información verdadera.</p>""",
         "faq": [
             ("¿Sustituye al sitemap?", "No. El sitemap lista todas las páginas para los buscadores; llms.txt resume las más importantes para los asistentes de IA. Conviene tener los dos."),
             ("¿Cada cuánto lo actualizo?", "Cuando cambien tus páginas clave, tus precios o tus servicios."),
@@ -164,7 +164,7 @@ TOOLS = [
         <li>Una pregunta por tema; nada de repetir la misma con otras palabras.</li>
         <li>Las preguntas tienen que verse en la página, no solo en el marcado.</li>
       </ul>
-      <p>Google muestra hoy los resultados enriquecidos de FAQ sobre todo para webs oficiales de salud y gobierno, pero el bloque sigue siendo útil para tus visitantes y para que los asistentes con IA encuentren respuestas claras.</p>""",
+      <p>Google dejó de mostrar las preguntas frecuentes desplegables en sus resultados en mayo de 2026, así que el marcado ya no cambia cómo se ve tu página en Google. El bloque sigue siendo útil para tus visitantes, y el marcado FAQPage es válido en schema.org para otros buscadores y asistentes.</p>""",
         "faq": [
             ("¿Cuántas preguntas pongo?", "Entre 4 y 10 suele bastar. Mejor pocas y útiles que muchas de relleno."),
         ],

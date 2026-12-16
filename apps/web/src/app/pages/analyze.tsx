@@ -62,7 +62,7 @@ export function AnalyzePage() {
   return (
     <>
       <PageHeader eyebrow="Auditoría web · SEO · GEO · AEO" title="Analiza una web" subtitle="Rastreo público y no intrusivo: solo leemos HTML público, respetamos robots.txt y limitamos páginas y velocidad. No cambiamos nada en el sitio." />
-      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <Card>
           <form onSubmit={submit} className="space-y-4">
             <TextField label="URL del sitio" placeholder="tunegocio.es" inputMode="url" required maxLength={2048} value={url} onChange={(e) => setUrl(e.target.value)} hint="Solo sitios públicos (http/https). Bloqueamos direcciones internas y privadas." />
@@ -166,7 +166,7 @@ export function JobPage() {
           )
         }
       />
-      <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-6">
           <Card>
             <div className="mb-3 flex items-center justify-between gap-2">

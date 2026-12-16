@@ -1,0 +1,127 @@
+{
+  "recordedAt": "2026-12-16",
+  "plans": {
+    "free": {
+      "v": "b38d14e3",
+      "duration": 36,
+      "chapters": [
+        {
+          "t": 0.1,
+          "label": "Auditoría de tu web"
+        },
+        {
+          "t": 10.2,
+          "label": "Problemas con su prueba"
+        },
+        {
+          "t": 16.4,
+          "label": "Plan de 30 días"
+        },
+        {
+          "t": 21.9,
+          "label": "Asesor con IA"
+        },
+        {
+          "t": 30.5,
+          "label": "CRM básico"
+        }
+      ]
+    },
+    "starter": {
+      "v": "3585fd83",
+      "duration": 36,
+      "chapters": [
+        {
+          "t": 0.1,
+          "label": "Evolución técnica"
+        },
+        {
+          "t": 1.6,
+          "label": "Palabras clave"
+        },
+        {
+          "t": 8.8,
+          "label": "Artículos con IA"
+        },
+        {
+          "t": 18.7,
+          "label": "Landing pages"
+        },
+        {
+          "t": 26.3,
+          "label": "Vídeos cortos"
+        }
+      ]
+    },
+    "growth": {
+      "v": "537edc7d",
+      "duration": 36,
+      "chapters": [
+        {
+          "t": 0.1,
+          "label": "Imágenes con IA"
+        },
+        {
+          "t": 9,
+          "label": "Reglas automáticas"
+        },
+        {
+          "t": 20.4,
+          "label": "Qué canal trae ventas"
+        },
+        {
+          "t": 27.7,
+          "label": "Tareas del equipo"
+        }
+      ]
+    },
+    "pro": {
+      "v": "fd02087c",
+      "duration": 27.7,
+      "chapters": [
+        {
+          "t": 0.1,
+          "label": "Límites de gasto"
+        },
+        {
+          "t": 5.5,
+          "label": "Campaña con sus anuncios"
+        },
+        {
+          "t": 7.7,
+          "label": "Revisión y aprobación"
+        },
+        {
+          "t": 13.1,
+          "label": "Permisos del equipo"
+        },
+        {
+          "t": 19.8,
+          "label": "Historial de cambios"
+        }
+      ]
+    },
+    "agency": {
+      "v": "178fac4b",
+      "duration": 32.6,
+      "chapters": [
+        {
+          "t": 0.1,
+          "label": "Un espacio por cliente"
+        },
+        {
+          "t": 6.6,
+          "label": "Tu marca, no la nuestra"
+        },
+        {
+          "t": 16.1,
+          "label": "El panel de cada cliente"
+        },
+        {
+          "t": 21.9,
+          "label": "Informes con tu nombre"
+        }
+      ]
+    }
+  }
+}

@@ -58,6 +58,8 @@ npx wrangler d1 execute DB --remote --command "SELECT kind, status, attempts, la
 5. Al cambiar de dominio, añadir el nuevo origen y URI de redirección en el cliente.
 
 ## IA
+
+> Claude Sonnet es el primer motor cuando existe el secreto `ANTHROPIC_API_KEY` ([ADR 0029](adr/0029-claude-sonnet-primer-motor.md)). Variables: `CLAUDE_TEXT_MODEL`, `CLAUDE_EFFORT`, `CLAUDE_DAILY_BUDGET_USD` y `CLAUDE_MONTHLY_BUDGET_USD`. Con `CLAUDE_DAILY_BUDGET_USD = 0` se apaga y sigue la cadena gratuita.
 - Estado y gasto del día: `GET /api/v1/orgs/<org>/ai/status` o
   `npx wrangler d1 execute DB --remote --command "SELECT * FROM ai_usage_daily ORDER BY day DESC LIMIT 10"`
 - Fallos por modelo en logs: evento `ai.model_failed`.

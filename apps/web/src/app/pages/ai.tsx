@@ -33,12 +33,15 @@ function StatusNotice({ s }: { s: AiStatus | null }) {
   return null;
 }
 
-/** Bold and inline code of one line, as React text nodes. */
+/** Bold, italics and inline code of one line, as React text nodes. */
 function inline(text: string) {
   return text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, i) => {
     if (/^\*\*[^*]+\*\*$/.test(part)) return <strong key={i}>{part.slice(2, -2)}</strong>;
     if (/^`[^`]+`$/.test(part)) return <code key={i} className="rounded bg-surface-2 px-1 py-0.5 text-[0.92em]">{part.slice(1, -1)}</code>;
-    return part.replace(/\*\*/g, "");
+    return part
+      .replace(/\*\*/g, "")
+      .split(/(\*[^*\s](?:[^*]*[^*\s])?\*)/g)
+      .map((t, j) => (/^\*[^*]+\*$/.test(t) ? <em key={j}>{t.slice(1, -1)}</em> : t));
   });
 }
 
@@ -142,7 +145,7 @@ export function AdvisorPage() {
         }
       />
       <StatusNotice s={status.data} />
-      <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
+      <div className="grid gap-6 grid-cols-[minmax(0,1fr)] lg:grid-cols-[260px_minmax(0,1fr)]">
         <aside className="order-2 lg:order-1">
           <Card title="Conversaciones">
             {convs.loading ? (

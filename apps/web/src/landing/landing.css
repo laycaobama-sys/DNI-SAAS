@@ -80,7 +80,7 @@ img { max-width: 100%; display: block; }
 /* HERO */
 .hero {
   position: relative; isolation: isolate; min-height: 100svh;
-  display: grid; align-items: center; padding: 120px var(--gutter) 80px; overflow: hidden;
+  display: grid; align-items: center; padding: clamp(92px, 15svh, 120px) var(--gutter) clamp(52px, 10svh, 80px); overflow: hidden;
 }
 .hero-gradient {
   position: absolute; inset: -20%; z-index: -2;
@@ -92,10 +92,7 @@ img { max-width: 100%; display: block; }
   /* No CSS blur filter: the radial gradients are already soft, and a blurred, animated full-screen layer
      costs seconds of main-thread work on mid-range phones (Lighthouse TBT). */
   opacity: .7;
-  will-change: transform;
-  animation: drift 18s ease-in-out infinite alternate;
 }
-@keyframes drift { from { transform: translate3d(-2%, -1%, 0) scale(1); } to { transform: translate3d(2%, 2%, 0) scale(1.06); } }
 .hero-grain {
   position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .5;
   background: linear-gradient(180deg, transparent 55%, var(--bg) 100%),
@@ -107,10 +104,10 @@ img { max-width: 100%; display: block; }
 @keyframes pulse { 50% { opacity: .35; } }
 .hero-title {
   font-family: var(--serif); font-weight: 400; margin: 0; max-width: 15ch;
-  font-size: clamp(46px, 8.4vw, 132px); line-height: .95; letter-spacing: -.03em; overflow-wrap: break-word;
+  font-size: clamp(46px, min(8.4vw, 13.4svh), 132px); line-height: .95; /* the form stays in view on a low laptop screen */ letter-spacing: -.03em; overflow-wrap: break-word;
 }
 .hero-title em { font-style: italic; color: var(--accent); white-space: nowrap; }
-.hero-sub { max-width: 62ch; color: #d4d4d8; font-size: clamp(17px, 1.6vw, 20px); margin: 32px 0 28px; }
+.hero-sub { max-width: 62ch; color: #d4d4d8; font-size: clamp(17px, 1.6vw, 20px); margin: clamp(20px, 4svh, 32px) 0 clamp(18px, 3.4svh, 28px); }
 .hero-form {
   display: flex; gap: 8px; max-width: 560px; padding: 6px; border-radius: 999px;
   background: rgba(20, 20, 22, .72); border: 1px solid var(--line); backdrop-filter: blur(10px);
@@ -185,15 +182,7 @@ section { padding: clamp(72px, 10vw, 140px) var(--gutter); }
 .work p { margin: 0; color: #c4c4cc; }
 .work .work-note { color: var(--mute); font-size: 14px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); }
 /* Slot for a REAL screenshot: hidden until one exists; the img carries width/height (no layout shift). */
-.shot { margin: 8px 0 0; }
-.shot img { width: 100%; height: auto; aspect-ratio: 1200 / 750; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
-.shot figcaption { color: var(--mute); font-size: 13px; margin-top: 8px; }
 @media (max-width: 960px) { .works-grid { grid-template-columns: 1fr; } }
-
-/* DEMO VIDEO (hidden until the real video exists) */
-.demo-frame { max-width: 1200px; margin: 0 auto; aspect-ratio: 16 / 9; border-radius: 20px; overflow: hidden; border: 1px solid var(--line); background: var(--bg-2); }
-.demo-frame video { width: 100%; height: 100%; display: block; }
-.demo[hidden] { display: none; }
 
 /* SECONDARY MODULE LIST */
 .h3-display { font-family: var(--serif); font-weight: 400; font-size: clamp(32px, 4vw, 56px); line-height: 1.05; letter-spacing: -.02em; margin: 0; }
@@ -270,6 +259,6 @@ section { padding: clamp(72px, 10vw, 140px) var(--gutter); }
 .js .reveal { opacity: 0; transform: translateY(24px); transition: opacity .8s ease, transform .8s cubic-bezier(.2,.8,.2,1); }
 .js .reveal.is-in { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) {
-  .hero-gradient, .dot, .hero-scroll { animation: none; }
+  .dot, .hero-scroll { animation: none; }
   .js .reveal { transition-duration: .01s; }
 }

@@ -2,6 +2,8 @@
  * Landing enhancements. Content is hard-coded in HTML; this script only enriches it.
  * Every init is isolated with safe() so one failure never breaks the page.
  */
+import { initInside, initReadAlong, initTilt } from "./inside";
+
 (() => {
   const safe = (name: string, fn: () => void) => {
     try {
@@ -91,31 +93,19 @@
     window.setTimeout(() => items.forEach(show), 6000);
   });
 
-  // 90-second demo: the section stays hidden (nothing downloaded) until data-video-src points to a real
-  // file in /demo/. The player keeps a 16:9 box (CSS aspect-ratio), so showing it causes no layout shift.
-  safe("demoVideo", () => {
-    const section = document.querySelector<HTMLElement>("[data-demo]");
-    const frame = section?.querySelector<HTMLElement>("[data-demo-frame]");
-    const src = section?.dataset.videoSrc?.trim() ?? "";
-    if (!section || !frame || !/^\/demo\/[\w.-]+\.(mp4|webm)$/.test(src)) return;
-    const video = document.createElement("video");
-    video.controls = true;
-    video.preload = "none";
-    video.playsInline = true;
-    video.width = 1280;
-    video.height = 720;
-    video.src = src;
-    video.setAttribute("aria-describedby", "demo-desc");
-    const poster = section.dataset.videoPoster?.trim() ?? "";
-    if (/^\/demo\/[\w.-]+\.(webp|jpg|png)$/.test(poster)) video.poster = poster;
-    const captions = section.dataset.videoCaptions?.trim() ?? "";
-    if (/^\/demo\/[\w.-]+\.vtt$/.test(captions)) {
-      const track = document.createElement("track");
-      Object.assign(track, { kind: "captions", src: captions, srclang: "es", label: "Español", default: true });
-      video.appendChild(track);
-    }
-    frame.appendChild(video);
-    section.hidden = false;
+  safe("inside", initInside);
+  safe("tilt", initTilt);
+  safe("readAlong", initReadAlong);
+
+  // The 3D relief is decoration: its code is only downloaded once the page is idle.
+  safe("scene", () => {
+    const canvas = document.querySelector<HTMLCanvasElement>("[data-scene]");
+    if (!canvas) return;
+    const go = () => void import("./scene").then((m) => m.startScene(canvas)).catch(() => undefined);
+    const idle = (window as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
+    const wait = () => (idle ? idle(go, { timeout: 2500 }) : window.setTimeout(go, 600));
+    if (document.readyState === "complete") wait();
+    else window.addEventListener("load", wait, { once: true });
   });
 
   safe("accordion", () => {

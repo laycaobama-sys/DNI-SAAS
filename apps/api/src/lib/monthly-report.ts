@@ -1,5 +1,6 @@
 import { decliningPages, GSC_PAGE_ROWS, hmacSha256Hex, timingSafeEqual } from "@dni/core";
 import type { Env } from "../env";
+import { planHasModuleSql } from "./billing";
 import { emailHtml, sendMail } from "./mail";
 import { log, nowIso } from "./util";
 
@@ -134,8 +135,8 @@ export async function sendMonthlyReports(env: Env, now = new Date()): Promise<{ 
   const db = env.DB;
   const p = reportPeriod(now);
   const origin = env.APP_ORIGIN.replace(/\/$/, "");
-  const recipientsSql = `FROM memberships m JOIN users u ON u.id = m.user_id JOIN organizations o ON o.id = m.organization_id
-     WHERE m.status = 'active' AND m.role IN ('owner', 'admin') AND u.email_verified_at IS NOT NULL AND u.monthly_report_opt_out_at IS NULL
+  const recipientsSql = `FROM memberships m JOIN users u ON u.id = m.user_id JOIN organizations o ON o.id = m.organization_id LEFT JOIN organizations a ON a.id = o.agency_org_id
+     WHERE ${planHasModuleSql("reports")} AND m.status = 'active' AND m.role IN ('owner', 'admin') AND u.email_verified_at IS NOT NULL AND u.monthly_report_opt_out_at IS NULL
        AND o.deleted_at IS NULL AND o.created_at < ?
        AND NOT EXISTS (SELECT 1 FROM monthly_report_sends s WHERE s.organization_id = m.organization_id AND s.period = ? AND s.user_id = m.user_id)`;
   const { results: orgs } = await db

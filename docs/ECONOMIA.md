@@ -40,6 +40,18 @@ Supuesto: unos 0,04 € por borrador de artículo de 1.500 palabras con un model
 
 Revisa esta tabla con los precios reales del proveedor antes de contratarlo. En Agency, el seguimiento GEO es lo que más pesa.
 
+## 3 bis. Claude Sonnet como IA principal (2026-12-16, estimación hasta tener la clave)
+
+Precio público de `claude-sonnet-5-5`: 2 USD por millón de tokens de entrada y 10 USD por millón de salida.
+
+| Uso | Entrada aprox. | Salida aprox. (con razonamiento) | Coste aprox. |
+|---|---|---|---|
+| Respuesta del asesor | 3.000 | 1.500 | 0,02 USD |
+| Artículo completo | 3.000 | 4.500 | 0,05 USD |
+| Growth: 30 artículos y 100 consultas al mes | | | 3,60 USD (~3 % del precio) |
+
+El gasto de toda la plataforma no puede pasar de 0,50 USD al día ni de 10 USD al mes sin cambiar las variables. Al llegar al tope responde la IA gratuita. Cuando haya clientes de pago, sube el tope mensual a un 3–5 % de lo que cobres en IA. Las cifras reales se verán en «Tu IA y consumo» y en el Control Center.
+
 ## 4. Cuotas aplicadas (fuente: `plans.limits_json`, migración 0019)
 
 | Plan | Webs | Usuarios | Auditorías/mes | Páginas/auditoría | Artículos IA/mes | Prompts GEO | Créditos/mes |

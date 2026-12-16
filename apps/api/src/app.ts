@@ -27,6 +27,7 @@ import { geo } from "./routes/geo";
 import { reports } from "./routes/reports";
 import { searchConsole } from "./routes/searchConsole";
 import { registerMcp } from "./routes/mcp";
+import { registerDemoMedia } from "./routes/demo-media";
 import { registerPublicBlog, siteBlog } from "./routes/site-blog";
 import { registerStatusPage } from "./routes/status-page";
 import { registerMetaPublic, social } from "./routes/social";
@@ -206,6 +207,9 @@ export function createApp(deps: Deps) {
 
   // Public read-only MCP server for AI assistants.
   registerMcp(app);
+
+  // Product videos with HTTP ranges (Safari needs them; Static Assets do not answer them).
+  registerDemoMedia(app, (c) => notFoundPage(c));
 
   // Public blog fed by Content Studio and the dynamic sitemap (ADR 0020).
   registerPublicBlog(app);

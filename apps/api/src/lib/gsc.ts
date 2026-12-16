@@ -75,13 +75,14 @@ export async function searchAnalytics(
   deps: Deps,
   accessToken: string,
   siteUrl: string,
-  q: { startDate: string; endDate: string; dimensions: ("date" | "query" | "page")[]; rowLimit: number },
+  /** scope "generativeAi": only Google's AI Overviews and AI Mode (no position, no queries). Without it, everything together. */
+  q: { startDate: string; endDate: string; dimensions: ("date" | "query" | "page")[]; rowLimit: number; scope?: "generativeAi" },
 ): Promise<AnalyticsRow[]> {
   if (!validSiteUrl(siteUrl)) throw new GoogleApiError("invalid_site_url");
   const body = await googleJson(deps, `${API}/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`, {
     method: "POST",
     headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json", accept: "application/json" },
-    body: JSON.stringify({ ...q, dataState: "final" }),
+    body: JSON.stringify({ ...q, ...(q.scope ? { type: "web" } : {}), dataState: "final" }),
   });
   const rows: unknown[] = Array.isArray(body.rows) ? body.rows : [];
   const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);

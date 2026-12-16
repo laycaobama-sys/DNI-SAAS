@@ -84,7 +84,7 @@ export function TeamPage() {
         {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
         <ErrorState error={err} />
       </div>
-      <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <Card title="Miembros">
           <ErrorState error={error} onRetry={reload} />
           {loading && !data ? (
@@ -312,7 +312,7 @@ export function StripeAdminPanel({ onSynced }: { onSynced: () => void }) {
         </div>
         <div>
           <dt className="text-mute">IVA</dt>
-          <dd>{!data.tax ? "—" : data.tax.mode === "automatic" ? "Stripe Tax (automático)" : data.tax.taxRateId ? "IVA España 21 % (tipo manual)" : "Pendiente de sincronizar"}</dd>
+          <dd>{!data.tax ? "—" : data.tax.mode === "automatic" ? "Stripe Tax (automático)" : data.tax.taxRateId ? "IVA España 21 % (tipo fijo, clientes en España)" : "Pendiente de sincronizar"}</dd>
         </div>
         <div className="sm:col-span-2">
           <dt className="text-mute">Sincronización automática</dt>
@@ -339,53 +339,8 @@ export function StripeAdminPanel({ onSynced }: { onSynced: () => void }) {
       <Button className="mt-4" onClick={sync} loading={busy} disabled={!data.secretKeyPresent}>
         Sincronizar productos, precios y portal
       </Button>
-      {data.secretKeyPresent && <ForeignProducts />}
+      <p className="mt-4 border-t border-line pt-4 text-xs text-mute">Esta herramienta solo crea y actualiza los planes de DNI Growth. Los productos de tus otros proyectos en la misma cuenta de Stripe no se tocan.</p>
     </Card>
-  );
-}
-
-/** Products in the Stripe account that DNI Growth does not manage: preview, then archive (reversible in Stripe). */
-function ForeignProducts() {
-  const { data, reload } = useApi<{ items: Array<{ id: string; name: string; created: number }> }>("/admin/billing/stripe/foreign-products");
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<ApiError | null>(null);
-  const [done, setDone] = useState<number | null>(null);
-  if (!data) return null;
-  const archive = async () => {
-    setErr(null);
-    setBusy(true);
-    try {
-      const r = await post<{ archived: string[] }>("/admin/billing/stripe/archive-products", { ids: data.items.map((i) => i.id).slice(0, 50) });
-      setDone(r.archived.length);
-      reload();
-    } catch (e) {
-      setErr(e as ApiError);
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <div className="mt-4 border-t border-line pt-4 text-sm">
-      <p className="font-medium">Productos antiguos en la cuenta de Stripe</p>
-      {data.items.length === 0 ? (
-        <p className="text-mute">{done ? `${done} producto(s) archivado(s). ` : ""}No hay productos activos ajenos a DNI Growth.</p>
-      ) : (
-        <>
-          <ul className="mt-1 list-disc pl-5 text-mute">
-            {data.items.slice(0, 20).map((i) => (
-              <li key={i.id}>
-                {i.name} <span className="font-mono text-xs">{i.id}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-1 text-xs text-mute">Se archivan (no se borran): dejan de venderse y se pueden reactivar en Stripe. Las suscripciones existentes no se tocan.</p>
-          <Button className="mt-2" variant="danger" loading={busy} onClick={archive}>
-            Archivar {data.items.length} producto(s)
-          </Button>
-        </>
-      )}
-      <ErrorState error={err} />
-    </div>
   );
 }
 
@@ -550,7 +505,7 @@ export function BillingPage() {
 
       <section className="mb-6" aria-labelledby="plan-modules-title">
         <h2 id="plan-modules-title" className="mb-1 font-serif text-2xl">Qué módulos incluye cada plan</h2>
-        <p className="mb-3 text-sm text-mute">Los módulos fuera de tu plan aparecen con candado en el menú, en «Disponible en otros planes». Tus datos se conservan si cambias de plan.</p>
+        <p className="mb-3 text-sm text-mute">En el menú solo ves lo que incluye tu plan. Tus datos se conservan si cambias de plan.</p>
         <PlanModulesTable current={data.plan.code} />
       </section>
 

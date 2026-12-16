@@ -70,7 +70,7 @@ export function AgencyPage() {
             access.can("org:update") && (
               <Card title="Nuevo cliente" subtitle={`${data.usage.used} de ${data.usage.limit} organizaciones cliente en tu plan`}>
                 {data.usage.limit === 0 ? (
-                  <p className="text-sm">Las organizaciones cliente están incluidas en los planes Pro (5) y Agency (50). <Link className="text-accent-text hover:underline" to={`/o/${orgId}/billing`}>Ver planes</Link></p>
+                  <p className="text-sm">Las organizaciones cliente están incluidas en el plan Agency (15). <Link className="text-accent-text hover:underline" to={`/o/${orgId}/billing`}>Ver planes</Link></p>
                 ) : (
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
                     <TextField label="Nombre del cliente" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} placeholder="Clínica Dental Sol" />
