@@ -1,3 +1,4 @@
+import { fetchAsset } from "./lib/assets";
 import { Hono, type Context } from "hono";
 import { FEATURE_STATUS_LABEL, FEATURES, buildZip } from "@dni/core";
 import { bodyLimit } from "hono/body-limit";
@@ -234,7 +235,7 @@ export function createApp(deps: Deps) {
     const url = new URL(c.req.url);
     if (!c.env.ASSETS) return notFoundPage(c);
     if (url.pathname === "/app" || url.pathname.startsWith("/app/")) {
-      const res = await c.env.ASSETS.fetch(new Request(new URL("/app/", url), c.req.raw));
+      const res = await fetchAsset(c.env.ASSETS, new Request(new URL("/app/", url), c.req.raw));
       const h = new Headers(res.headers);
       h.set("cache-control", "no-store");
       h.set("x-robots-tag", "noindex, nofollow");
@@ -246,7 +247,7 @@ export function createApp(deps: Deps) {
     }
     // The 404 page itself is never a 200 page.
     if (url.pathname === "/404" || url.pathname === "/404.html") return notFoundPage(c);
-    const res = await c.env.ASSETS.fetch(c.req.raw);
+    const res = await fetchAsset(c.env.ASSETS, c.req.raw);
     return res.status === 404 ? notFoundPage(c, res) : res;
   });
 
