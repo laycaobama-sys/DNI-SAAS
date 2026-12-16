@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Check, Lock, ShieldCheck } from "lucide-react";
-import { isPlanCode, MODULE_MIN_PLAN, PLAN_LABEL, PLAN_ORDER, PLAN_PITCH, planIncludes, requiredPlan, type PlanCode } from "@dni/core/plan-access";
+import { isPlanCode, MODULE_MIN_PLAN, PLAN_LABEL, PLAN_ORDER, planIncludes, requiredPlan, type PlanCode } from "@dni/core/plan-access";
 import { useAuth } from "./lib/auth";
 import { Badge, cx } from "./ui";
 
@@ -21,6 +21,8 @@ export const MODULE_LABEL: Record<string, string> = {
   analytics: "Analytics (GA4)",
   ads: "Ads Manager",
   agency: "Agencia y marca blanca",
+  social: "Redes sociales",
+  cms: "Publicación en tu web",
 };
 
 const INCLUDED_IN_FREE = ["Command Center", "Auditoría web y plan de 30 días", "Asesor IA", "Search Console", "CRM / Leads y formulario", "Equipo, integraciones y logs"];
@@ -79,7 +81,6 @@ export function PlanBadge({ plan, className }: { plan: PlanCode; className?: str
 /** Full-page lock shown instead of a module the plan does not include. */
 export function PlanLockedPanel({ orgId, module, plan }: { orgId: string; module: string; plan: PlanCode }) {
   const need = requiredPlan(module);
-  const added = PLAN_ORDER.slice(PLAN_ORDER.indexOf(plan) + 1, PLAN_ORDER.indexOf(need) + 1);
   return (
     <section className="mx-auto max-w-3xl py-6" aria-labelledby="plan-lock-title">
       <div className="relative overflow-hidden rounded-3xl border border-line bg-surface p-6 sm:p-10">
@@ -93,17 +94,8 @@ export function PlanLockedPanel({ orgId, module, plan }: { orgId: string; module
             {MODULE_LABEL[module] ?? module}
           </h1>
           <p className="mt-3 max-w-xl text-mute">
-            Tu organización está en el plan <strong className="text-ink">{PLAN_LABEL[plan]}</strong>. Este módulo forma parte de {PLAN_LABEL[need]}: {PLAN_PITCH[need]}
+            No está incluido en tu plan <strong className="text-ink">{PLAN_LABEL[plan]}</strong>. En «Plan, límites y créditos» ves qué incluye cada plan y puedes cambiar cuando quieras.
           </p>
-          <ul className="mt-6 grid gap-2 sm:grid-cols-2">
-            {added.flatMap((p) => Object.entries(MODULE_MIN_PLAN).filter(([, mp]) => mp === p)).map(([mod, p]) => (
-              <li key={mod} className="flex items-center gap-2 text-sm">
-                <Check className="size-4 shrink-0 text-ok" aria-hidden />
-                <span className={cx(mod === module && "font-semibold")}>{MODULE_LABEL[mod] ?? mod}</span>
-                <span className="text-xs text-mute">· {PLAN_LABEL[p]}</span>
-              </li>
-            ))}
-          </ul>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link to={`/o/${orgId}/billing`} className="inline-flex h-11 items-center rounded-xl bg-accent px-5 text-sm font-semibold text-accent-ink hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2">
               Ver planes y mejorar

@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router";
 import { Briefcase, Plus } from "lucide-react";
 import { ApiError, del, post, put } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { useApi } from "../lib/hooks";
+import { BRANDING_CHANGED, useApi } from "../lib/hooks";
 import { Badge, Button, Card, EmptyState, ErrorState, Notice, PageHeader, Progress, Skeleton, TextField } from "../ui";
 import { useOrgAccess } from "./org";
 
@@ -70,7 +70,7 @@ export function AgencyPage() {
             access.can("org:update") && (
               <Card title="Nuevo cliente" subtitle={`${data.usage.used} de ${data.usage.limit} organizaciones cliente en tu plan`}>
                 {data.usage.limit === 0 ? (
-                  <p className="text-sm">Las organizaciones cliente están incluidas en los planes Pro (5) y Agency (50). <Link className="text-accent-text hover:underline" to={`/o/${orgId}/billing`}>Ver planes</Link></p>
+                  <p className="text-sm">Las organizaciones cliente están incluidas en el plan Agency (15). <Link className="text-accent-text hover:underline" to={`/o/${orgId}/billing`}>Ver planes</Link></p>
                 ) : (
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
                     <TextField label="Nombre del cliente" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} placeholder="Clínica Dental Sol" />
@@ -105,7 +105,7 @@ export function AgencyPage() {
             </Card>
           )}
           <BrandingCard orgId={orgId!} canEdit={access.can("org:update")} />
-          <Notice tone="warn" title="Bloqueado por coste">{data.blocked.map((b: any) => `${b.label}: ${b.reason}`).join(" ")}</Notice>
+          <Notice tone="info" title="En desarrollo">{data.blocked.map((b: any) => `${b.label}: ${b.reason}`).join(" ")}</Notice>
         </div>
       )}
     </>
@@ -123,8 +123,9 @@ function BrandingCard({ orgId, canEdit }: { orgId: string; canEdit: boolean }) {
     setMsg(null);
     try {
       await put(`/orgs/${orgId}/branding`, { displayName: f.displayName || null, logoUrl: f.logoUrl || null, accent: f.accent || null, reportFooter: f.reportFooter || null, supportEmail: f.supportEmail || null });
-      setMsg({ tone: "ok", text: "Marca blanca guardada. Recarga la página para verla en el menú." });
-      reload();
+      setMsg({ tone: "ok", text: "Marca blanca guardada. Ya la ves en el menú y saldrá en los informes." });
+      void reload();
+      window.dispatchEvent(new Event(BRANDING_CHANGED));
     } catch (e) {
       setMsg({ tone: "warn", text: errMsg(e) });
     }
@@ -134,7 +135,7 @@ function BrandingCard({ orgId, canEdit }: { orgId: string; canEdit: boolean }) {
       <fieldset disabled={!canEdit} className="grid gap-3 sm:grid-cols-2">
         <TextField label="Nombre visible" maxLength={80} value={f.displayName} onChange={(e) => setF({ ...f, displayName: e.target.value })} placeholder="Agencia Luna" />
         <TextField label="Logo (URL https)" type="url" value={f.logoUrl} onChange={(e) => setF({ ...f, logoUrl: e.target.value })} placeholder="https://agencia.es/logo.png" />
-        <TextField label="Color de acento" type="color" value={f.accent} onChange={(e) => setF({ ...f, accent: e.target.value })} />
+        <TextField label="Color de acento" type="color" className="h-11 p-1.5" value={f.accent} onChange={(e) => setF({ ...f, accent: e.target.value })} />
         <TextField label="Email de soporte" type="email" value={f.supportEmail} onChange={(e) => setF({ ...f, supportEmail: e.target.value })} />
         <div className="sm:col-span-2"><TextField label="Pie de los informes" maxLength={300} value={f.reportFooter} onChange={(e) => setF({ ...f, reportFooter: e.target.value })} placeholder="Informe preparado por Agencia Luna" /></div>
       </fieldset>
@@ -142,7 +143,7 @@ function BrandingCard({ orgId, canEdit }: { orgId: string; canEdit: boolean }) {
       {canEdit && (
         <div className="mt-3 flex gap-2">
           <Button variant="primary" onClick={save}>Guardar</Button>
-          {data?.own && <Button onClick={async () => { await del(`/orgs/${orgId}/branding`); reload(); }}>Quitar marca blanca</Button>}
+          {data?.own && <Button onClick={async () => { await del(`/orgs/${orgId}/branding`); void reload(); window.dispatchEvent(new Event(BRANDING_CHANGED)); }}>Quitar marca blanca</Button>}
         </div>
       )}
     </Card>

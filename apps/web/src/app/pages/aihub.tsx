@@ -45,6 +45,13 @@ type Status = {
   gemini: { configured: boolean; note: string };
   imageGeneration: { note: string };
   legacy?: {
+    claude?: boolean;
+    claudeModel?: string;
+    claudeEffort?: string;
+    claudeTodayUsd?: number;
+    claudeMonthUsd?: number;
+    claudeDailyCapUsd?: number;
+    claudeMonthlyCapUsd?: number;
     workersAiModel?: string;
     groq?: boolean;
     groqModel?: string;
@@ -72,8 +79,8 @@ type Usage = {
 const STRATEGIES: Array<{ key: string; label: string; help: string }> = [
   {
     key: "automatic_free",
-    label: "Automático gratuito (recomendado)",
-    help: "Primero Workers AI de Cloudflare (cupo gratuito diario). Si se agota o falla: Groq y Gemini en su nivel gratuito (si están activados) y, por último, modelos gratuitos de OpenRouter.",
+    label: "Automático (recomendado)",
+    help: "Primero Claude, si está activado y dentro de su tope de gasto. Después Workers AI de Cloudflare (cupo gratuito diario). Si se agota o falla: Groq y Gemini en su nivel gratuito (si están activados) y, por último, modelos gratuitos de OpenRouter.",
   },
   { key: "manual_free", label: "Elegir modelo gratuito", help: "Usa primero el modelo gratuito de OpenRouter que elijas. Solo aparecen modelos gratuitos verificados." },
   { key: "openrouter_free_router", label: "Enrutador gratuito de OpenRouter", help: "OpenRouter elige primero entre sus modelos gratuitos. Comprobamos que el modelo servido sea gratuito." },
@@ -89,11 +96,12 @@ const REASON_TEXT: Record<string, string> = {
 const reasonText = (r: string) => REASON_TEXT[r] ?? (r.startsWith("detenido:") ? "Bloqueado por seguridad (" + r.slice(9).replace(/_/g, " ") + "). Responde Workers AI." : "Política no segura detectada (" + r.replace(/_/g, " ") + "): OpenRouter bloqueado.");
 
 const classTone = (c: string) => (c === "verified" ? "ok" : c === "restricted" ? "warn" : c === "paid" ? "danger" : "neutral");
-const providerLabel = (p: string) => ({ openrouter: "OpenRouter", workers_ai: "Workers AI", gemini: "Gemini", groq: "Groq", cache: "Caché (sin coste)" })[p] ?? p;
+const providerLabel = (p: string) => ({ claude: "Claude", openrouter: "OpenRouter", workers_ai: "Workers AI", gemini: "Gemini", groq: "Groq", cache: "Caché (sin coste)" })[p] ?? p;
 const nf = new Intl.NumberFormat("es-ES", { useGrouping: "always" });
 
 type ProviderTest = { ok: boolean; provider: string; model?: string; latencyMs: number; error?: string };
 const TESTABLE = [
+  { key: "claude", label: "Claude" },
   { key: "workers_ai", label: "Workers AI" },
   { key: "groq", label: "Groq" },
   { key: "gemini", label: "Gemini" },
@@ -151,9 +159,31 @@ function EnginePanel({ s, admin }: { s: Status; admin: boolean }) {
   const used = l.neuronsToday ?? 0;
   const pct = cap ? Math.min(100, Math.round((used / cap) * 100)) : 0;
   const order = (l.order ?? ["workers_ai"]).map(providerLabel);
+  const usd = (n = 0) => `${new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(n)} $`;
+  const monthPct = l.claudeMonthlyCapUsd ? Math.min(100, Math.round(((l.claudeMonthUsd ?? 0) / l.claudeMonthlyCapUsd) * 100)) : 0;
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      <Card title="Motor principal: Cloudflare Workers AI" subtitle={l.workersAiModel ? `Modelo ${l.workersAiModel} · sin «pensamiento» para ahorrar cupo` : undefined}>
+      <Card title="Motor principal: Claude (Anthropic)" subtitle={`Modelo ${l.claudeModel ?? "claude-sonnet-5-5"} · esfuerzo ${({ low: "bajo", medium: "medio", high: "alto" } as Record<string, string>)[l.claudeEffort ?? "medium"] ?? "medio"}`}>
+        <p className="flex items-center gap-2 text-sm">
+          <Badge tone={l.claude ? "ok" : "warn"}>{l.claude ? "Activo" : "Falta la clave"}</Badge>
+        </p>
+        {l.claude ? (
+          <>
+            <p className="mt-3 text-2xl font-semibold tabular-nums">
+              {usd(l.claudeMonthUsd)} <span className="text-base font-normal text-mute">/ {usd(l.claudeMonthlyCapUsd)} este mes</span>
+            </p>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={monthPct} aria-valuemin={0} aria-valuemax={100} aria-label="Tope mensual de Claude usado">
+              <div className={cx("h-full rounded-full", monthPct > 85 ? "bg-danger" : "bg-accent")} style={{ width: `${monthPct}%` }} />
+            </div>
+            <p className="mt-2 text-xs text-mute">
+              Hoy: {usd(l.claudeTodayUsd)} de {usd(l.claudeDailyCapUsd)}. Estimación con los precios oficiales y los tokens que informa Anthropic. El coste máximo se reserva antes de cada petición: al llegar al tope responde el siguiente motor, sin más gasto.
+            </p>
+          </>
+        ) : (
+          <p className="mt-3 text-sm text-mute">Responde el siguiente motor de la lista. Para activarlo, guarda la clave ANTHROPIC_API_KEY en los secretos de Cloudflare.</p>
+        )}
+      </Card>
+      <Card title={l.claude ? "Primer respaldo: Cloudflare Workers AI" : "Responde ahora: Cloudflare Workers AI"} subtitle={l.workersAiModel ? `Modelo ${l.workersAiModel} · sin «pensamiento» para ahorrar cupo` : undefined}>
         <p className="flex items-center gap-2 text-sm">
           <Badge tone={s.workersAi.configured ? "ok" : "neutral"}>{s.workersAi.configured ? "Activo" : "No disponible"}</Badge>
           {l.budgetExhausted && <Badge tone="warn">Cupo de hoy agotado</Badge>}
@@ -168,7 +198,7 @@ function EnginePanel({ s, admin }: { s: Status; admin: boolean }) {
           Estimación de DNI Growth con los precios oficiales. Tope propio por debajo de las {nf.format(l.neuronsFreePerDay ?? 10000)} neuronas gratuitas diarias de Cloudflare: al llegar, se para (no hay cobros). Se renueva a las {l.resetsAt ?? "00:00 UTC"}.
         </p>
       </Card>
-      <Card title="Orden de respaldo (todo gratuito)" subtitle={`Respuestas repetidas: caché de ${l.cacheTtlHours ?? 24} h por organización`}>
+      <Card title="Orden de los motores" subtitle={`Respuestas repetidas: caché de ${l.cacheTtlHours ?? 24} h por organización`}>
         <ol className="list-decimal space-y-1 pl-5 text-sm">
           {order.map((o) => (
             <li key={o}>{o}</li>
@@ -286,7 +316,7 @@ function Preferences({ orgId, models, canEdit }: { orgId: string; models: Model[
             <input type="checkbox" className="mt-1" checked={p.privacyFirst} onChange={(e) => set({ privacyFirst: e.target.checked })} />
             <span>
               Privacidad primero
-              <span className="block text-xs text-mute">Pide a OpenRouter proveedores sin retención de datos y omite Gemini. Puede haber menos modelos disponibles.</span>
+              <span className="block text-xs text-mute">Pide a OpenRouter proveedores sin retención de datos y omite Claude y Gemini. Puede haber menos modelos disponibles.</span>
             </span>
           </label>
           <label className="flex items-start gap-2 text-sm">
@@ -343,7 +373,7 @@ function CatalogTable({ data, admin, onChanged }: { data: Catalog; admin: boolea
   };
   return (
     <Card title="Catálogo de modelos gratuitos" subtitle={`Fuente: ${data.source}. Las descripciones vienen del proveedor y se muestran como texto, sin enlaces.`}>
-      <div className="mb-4 grid gap-2 sm:grid-cols-[1fr_220px_auto]">
+      <div className="mb-4 grid gap-2 sm:grid-cols-[minmax(0,1fr)_220px_auto]">
         <label className="relative block">
           <span className="sr-only">Buscar modelo</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-mute" aria-hidden />
@@ -519,7 +549,7 @@ function UsageTable({ orgId }: { orgId: string }) {
                   </td>
                   <td className="px-2 py-2 tabular-nums text-mute">{(r.input_tokens ?? 0) + (r.output_tokens ?? 0) || "—"}</td>
                   <td className="px-2 py-2 text-xs">
-                    {r.cost_state === "zero_confirmed" ? "0 USD (confirmado)" : r.cost_state === "billed" ? `${r.reported_cost_usd} USD (bloqueado)` : r.provider === "openrouter" ? "0 USD (esperado)" : "Incluido en Cloudflare"}
+                    {r.cost_state === "zero_confirmed" ? "0 USD (confirmado)" : r.provider === "claude" ? (r.cost_state === "billed" ? "De pago (API de Claude)" : "Sin respuesta útil") : r.cost_state === "billed" ? `${r.reported_cost_usd} USD (bloqueado)` : r.provider === "openrouter" ? "0 USD (esperado)" : "Incluido en Cloudflare"}
                   </td>
                 </tr>
               ))}
@@ -560,7 +590,7 @@ function CustomerAiPage() {
       />
       {usage.error && <ErrorState error={usage.error} onRetry={usage.reload} />}
       {usage.data ? <UsageMeters orgId={orgId} usage={{ ...usage.data, items: ai }} /> : <Skeleton className="h-40" />}
-      <Card title="Actividad reciente" subtitle={activity.data ? `${activity.data.totals?.ok ?? 0} respuestas en los últimos 30 días` : undefined}>
+      <Card title="Actividad reciente" subtitle={activity.data ? `${activity.data.totals?.ok ?? 0} ${activity.data.totals?.ok === 1 ? "respuesta" : "respuestas"} en los últimos 30 días` : undefined}>
         {activity.error ? (
           <ErrorState error={activity.error} onRetry={activity.reload} />
         ) : !activity.data ? (
@@ -599,9 +629,9 @@ function EngineHubPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="IA · solo modelos gratuitos"
+        eyebrow="IA · motores y consumo"
         title="Centro de IA"
-        subtitle="Qué modelos usa DNI Growth, cuánto queda de la cuota gratuita y cómo se decide qué IA responde. Nunca se usan modelos de pago."
+        subtitle="Qué modelos usa DNI Growth, cuánto queda de la cuota gratuita y cómo se decide qué IA responde. Claude solo se usa si has puesto tu clave y dentro de los topes de gasto."
         actions={
           <Button onClick={reload}>
             <Activity className="size-4" aria-hidden /> Actualizar

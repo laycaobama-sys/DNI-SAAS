@@ -1,5 +1,6 @@
 import { decryptJson, encryptJson } from "@dni/core";
 import type { Deps, Env } from "../env";
+import { planHasModuleSql } from "./billing";
 import { uuid } from "./util";
 
 /**
@@ -160,8 +161,9 @@ export async function scheduleSyncs(env: Env, src: GoogleDataSource, propertiesT
   const today = isoDay(new Date());
   const { results } = await env.DB.prepare(
     `SELECT p.organization_id, p.id FROM ${propertiesTable} p
+     JOIN organizations o ON o.id = p.organization_id LEFT JOIN organizations a ON a.id = o.agency_org_id
      JOIN integrations i ON i.organization_id = p.organization_id AND i.id = p.integration_id AND i.status = 'connected'
-     WHERE p.selected = 1 AND (p.last_sync_at IS NULL OR p.last_sync_at < ?)
+     WHERE p.selected = 1 ${propertiesTable === "ga4_properties" ? `AND ${planHasModuleSql("analytics")} ` : ""}AND (p.last_sync_at IS NULL OR p.last_sync_at < ?)
        AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.organization_id = p.organization_id AND j.kind = ? AND j.created_at > ?)
      LIMIT 5`,
   )

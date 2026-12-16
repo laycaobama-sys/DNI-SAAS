@@ -15,6 +15,8 @@ interface FakeOpts {
   refreshError?: string;
   sitesStatus?: number;
   noRefreshToken?: boolean;
+  aiStatus?: number;
+  aiEmpty?: boolean;
 }
 
 function setup(opts: FakeOpts = {}) {
@@ -57,6 +59,17 @@ function setup(opts: FakeOpts = {}) {
     if (url.startsWith("https://www.googleapis.com/webmasters/v3/sites/") && url.endsWith("/searchAnalytics/query")) {
       const q = JSON.parse(body);
       expect(q.dataState).toBe("final");
+      if (q.scope) {
+        expect(q).toMatchObject({ scope: "generativeAi", type: "web" });
+        expect(q.startDate >= "2026-05-18").toBe(true);
+        if (state.aiStatus) return Response.json({ error: { status: "INVALID_ARGUMENT" } }, { status: state.aiStatus });
+        if (state.aiEmpty) return Response.json({ responseAggregationType: "byProperty" });
+        const day = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+        // Google leaves out the position for this scope.
+        return q.dimensions[0] === "date"
+          ? Response.json({ rows: [{ keys: [day(40)], clicks: 1, impressions: 50, ctr: 0.02 }, { keys: [day(5)], clicks: 3, impressions: 90, ctr: 0.033 }, { keys: [day(4)], clicks: 1, impressions: 10, ctr: 0.1 }] })
+          : Response.json({ rows: [{ keys: ["https://example.com/"], clicks: 4, impressions: 100, ctr: 0.04 }] });
+      }
       if (q.dimensions[0] === "date") {
         return Response.json({
           rows: [
@@ -66,6 +79,11 @@ function setup(opts: FakeOpts = {}) {
         });
       }
       if (q.dimensions[0] === "query") return Response.json({ rows: [{ keys: ["dni growth"], clicks: 25, impressions: 100, ctr: 0.25, position: 1.5 }] });
+      // The 28 days before the current period (ends > 20 days ago): the home page had 100 clicks at position 2.
+      if (Date.parse(q.endDate) < Date.now() - 20 * 86_400_000) {
+        expect(q.rowLimit).toBe(250);
+        return Response.json({ rows: [{ keys: ["https://example.com/"], clicks: 100, impressions: 600, ctr: 0.17, position: 2 }, { keys: ["https://example.com/ok"], clicks: 5, impressions: 50, ctr: 0.1, position: 3 }] });
+      }
       return Response.json({ rows: [{ keys: ["https://example.com/"], clicks: 40, impressions: 500, ctr: 0.08, position: 5.6 }] });
     }
     return realFetch(input, init);
@@ -172,7 +190,17 @@ describe("Search Console (F3): OAuth de solo lectura", () => {
     expect(g.report.observedAt).toBeTruthy();
     // Fixed Google host, encoded property, bearer token only on Google API calls.
     const q = calls.filter((c) => c.url.includes("searchAnalytics"));
-    expect(q).toHaveLength(3);
+    expect(q).toHaveLength(6);
+    // Google's generative AI features: observed, inside the totals, without position.
+    expect(g.report.generativeAi).toMatchObject({ measurement: "observed", error: null, totals: { clicks: 4, impressions: 100, ctr: 0.04 }, previousTotals: { clicks: 1, impressions: 50 } });
+    expect(g.report.generativeAi.daily).toHaveLength(3);
+    expect(g.report.generativeAi.topPages[0]).toMatchObject({ key: "https://example.com/", clicks: 4 });
+    expect(g.report.generativeAi.topPages[0]).not.toHaveProperty("position");
+    // Pages that lose clicks: current vs the 28 days before, derived without AI.
+    expect(g.report.declining).toMatchObject({ measurement: "derived" });
+    expect(g.report.declining.pages).toHaveLength(1);
+    expect(g.report.declining.pages[0]).toMatchObject({ page: "https://example.com/", clicksBefore: 100, clicksNow: 40, lostClicks: 60, reason: "position" });
+    expect(g.report.declining.pages[0].advice).toContain("posición");
     expect(q[0]!.url).toBe("https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Aexample.com/searchAnalytics/query");
     expect(q.every((c) => c.auth === "Bearer at-2")).toBe(true);
     // Free job: no credit ledger rows.
@@ -183,6 +211,30 @@ describe("Search Console (F3): OAuth de solo lectura", () => {
     const dup = await owner.post(`/api/v1/orgs/${orgId}/search-console/sync`);
     expect(dup.status).toBe(200);
     expect(dup.json).toMatchObject({ jobId: s.json.jobId, alreadyQueued: true });
+  });
+
+  it("if Google refuses or has nothing from its AI features, the main sync still completes and no figure is invented", async () => {
+    const { h, connect, pick, ownerOrg, state } = setup({ aiStatus: 400 });
+    const { owner, orgId } = await ownerOrg();
+    await connect(owner, orgId);
+    await pick(owner, orgId);
+    const sync = async () => {
+      await h.db.prepare("UPDATE jobs SET created_at = '2026-01-01T00:00:00.000Z' WHERE kind = 'gsc_sync'").run();
+      const r = await owner.post(`/api/v1/orgs/${orgId}/search-console/sync`);
+      await h.drain();
+      const job = await h.db.prepare("SELECT state FROM jobs WHERE id = ?").bind(r.json.jobId).first<{ state: string }>();
+      expect(job!.state).toBe("completed");
+      return (await owner.get(`/api/v1/orgs/${orgId}/search-console`)).json.report;
+    };
+    const refused = await sync();
+    expect(refused.totals.clicks).toBe(40);
+    expect(refused.generativeAi).toMatchObject({ checkedAt: null, totals: null, topPages: [] });
+    expect(refused.generativeAi.error).toBeTruthy();
+    // Empty answer = Google checked and found no impressions: a real zero, with its date.
+    Object.assign(state, { aiStatus: undefined, aiEmpty: true });
+    const empty = await sync();
+    expect(empty.generativeAi).toMatchObject({ error: null, totals: { clicks: 0, impressions: 0, ctr: null } });
+    expect(empty.generativeAi.checkedAt).toBeTruthy();
   });
 
   it("before connecting, the panel shows the absence explicitly (no figures)", async () => {
@@ -370,7 +422,7 @@ describe("Search Console (F3): OAuth de solo lectura", () => {
     expect(g.connection.status).toBe("connected");
     expect(g.report).toBeNull();
     expect(g.properties.find((p: any) => p.id === pid)).toMatchObject({ selected: false, lastSyncAt: null });
-    for (const t of ["gsc_daily_metrics", "gsc_top_rows"]) expect((await h.db.prepare(`SELECT COUNT(*) AS n FROM ${t}`).first<{ n: number }>())!.n).toBe(0);
+    for (const t of ["gsc_daily_metrics", "gsc_top_rows", "gsc_page_prev", "gsc_ai_daily", "gsc_ai_pages"]) expect((await h.db.prepare(`SELECT COUNT(*) AS n FROM ${t}`).first<{ n: number }>())!.n).toBe(0);
     expect(await scheduleGscSyncs(h.env)).toHaveLength(0);
     const cancelled = await h.db.prepare("SELECT cancel_requested_at FROM jobs WHERE id = ?").bind(stale.json.jobId).first<{ cancel_requested_at: string | null }>();
     expect(cancelled!.cancel_requested_at).toBeTruthy();

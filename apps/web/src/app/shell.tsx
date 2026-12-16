@@ -12,6 +12,7 @@ import {
   FileSearch,
   FileText,
   Film,
+  Share2,
   Gauge,
   KeyRound,
   LayoutDashboard,
@@ -36,14 +37,15 @@ import {
 } from "lucide-react";
 import { post } from "./lib/api";
 import { useAuth } from "./lib/auth";
-import { useApi, useTheme } from "./lib/hooks";
+import { BRANDING_CHANGED, useApi, useTheme } from "./lib/hooks";
 import { cx, LegalLinks } from "./ui";
 import { MODULE_MIN_PLAN, PLAN_LABEL, menuShowsModule, requiredPlan } from "@dni/core/plan-access";
 import { menuStatusBadge } from "@dni/core/features";
+import { ROLE_LABELS } from "./pages/org";
 import { AdminBypassNotice, PlanLockedPanel, usePlanAccess } from "./planaccess";
 import { ErrorBoundary } from "./errorboundary";
 import { UsageBanner } from "./usage";
-import { ChevronDown, Lock, ShieldAlert, ShieldCheck } from "lucide-react";
+import { ShieldAlert, ShieldCheck } from "lucide-react";
 
 export const MODULES: Record<string, { label: string; description: string }> = {
   "seo-tecnico": { label: "SEO técnico", description: "Rastreos programados, histórico, hreflang, enlaces rotos y Core Web Vitals con datos de campo." },
@@ -53,6 +55,7 @@ export const MODULES: Record<string, { label: string; description: string }> = {
   authority: { label: "Backlinks / Authority", description: "Menciones y relaciones editoriales legítimas. Nunca granjas ni intercambios masivos de enlaces." },
   creative: { label: "Creative Studio", description: "Banners y carruseles con brand kit, capas, safe areas y exportación por formato." },
   video: { label: "Video Studio", description: "Storyboard, voz con licencia, subtítulos y render asíncrono con coste reservado." },
+  social: { label: "Redes sociales", description: "Publicaciones en Facebook e Instagram con aprobación previa y programación." },
   ads: { label: "Ads Manager", description: "Borradores sin gasto, aprobación explícita, Spend Guardian con límites y kill switch." },
   landings: { label: "Landing Pages", description: "Constructor por bloques, dominio verificado, consentimiento y formularios anti-spam." },
   experiments: { label: "Experiments / CRO", description: "Tests A/B con hipótesis, muestra mínima y advertencias de significancia." },
@@ -72,7 +75,7 @@ export function navFor(orgId: string): Array<{ section: string; items: NavItem[]
   return [
     { section: "Crecimiento", items: [i("", "Command Center", LayoutDashboard, true), i("analyze", "Nueva auditoría", Sparkles), i("advisor", "Asesor IA", MessageSquareText), i("ai-hub", "Tu IA y consumo", Cpu), i("audits", "Auditoría web", FileSearch), i("brands", "Proyectos y marcas", Building2)] },
     { section: "Orgánico", items: [i("seo-tecnico", "SEO técnico", Gauge), i("search-console", "Search Console", TrendingUp), i("keywords", "Keywords y competencia", Search), i("ai-visibility", "AI Visibility (GEO)", Bot), i("content", "Content Studio", FileText), i("authority", "Backlinks / Authority", Link2)] },
-    { section: "Creatividad y pago", items: [i("creative", "Creative Studio", Palette), i("video", "Video Studio", Film), i("ads", "Ads Manager", Megaphone), i("landings", "Landing Pages y tests A/B", LayoutTemplate)] },
+    { section: "Creatividad y pago", items: [i("creative", "Creative Studio", Palette), i("video", "Video Studio", Film), i("social", "Redes sociales", Share2), i("ads", "Ads Manager", Megaphone), i("landings", "Landing Pages y tests A/B", LayoutTemplate)] },
     { section: "Ventas y datos", items: [i("crm", "CRM / Leads", Target), i("automations", "Automatizaciones", Workflow), i("attribution", "Atribución", FlaskConical), i("analytics", "Analytics (GA4)", BarChart3), i("reports", "Informes", FileBarChart), i("jobs", "AI Agent Center", Bot)] },
     { section: "Organización", items: [i("integrations", "Integraciones", Plug), i("team", "Equipo y accesos", Users), i("billing", "Plan, límites y créditos", CreditCard), i("agency", "Agencia y marca blanca", KeyRound), i("audit-log", "Logs de auditoría", ScrollText)] },
   ];
@@ -115,36 +118,6 @@ export function MenuStatus({ module }: { module: string }) {
   );
 }
 
-/** Modules outside the customer's plan: one collapsed group at the end, never mixed with what they can use. */
-function LockedModules({ groups, plan, bypass, filter }: { groups: Array<{ section: string; items: NavItem[] }>; plan: string; bypass: boolean; filter: string }) {
-  if (bypass) return null;
-  const q = norm(filter.trim());
-  const locked = groups
-    .flatMap((g) => g.items.map((it) => ({ ...it, section: g.section })))
-    .filter((it) => !menuShowsModule(plan, it.module, false))
-    .filter((it) => !q || norm(it.label + " " + it.section).includes(q));
-  if (!locked.length) return null;
-  return (
-    <details className="group/locked mb-4" open={!!q}>
-      <summary className="flex cursor-pointer list-none items-center justify-between rounded-lg px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-mute hover:bg-surface-2 [&::-webkit-details-marker]:hidden">
-        <span>Disponible en otros planes ({locked.length})</span>
-        <ChevronDown className="size-3.5 transition group-open/locked:rotate-180" aria-hidden />
-      </summary>
-      <ul className="mt-1">
-        {locked.map((it) => (
-          <li key={it.label}>
-            <NavLink to={it.to} title={`${it.label}: incluido desde el plan ${PLAN_LABEL[requiredPlan(it.module)]}`} className="flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm leading-snug text-mute/80 transition hover:bg-surface-2 hover:text-ink">
-              <Lock className="size-4 shrink-0" aria-hidden />
-              <span className="min-w-0 flex-1 break-words">{it.label}</span>
-              <span className="shrink-0 text-[10px] font-semibold">{PLAN_LABEL[requiredPlan(it.module)]}</span>
-            </NavLink>
-          </li>
-        ))}
-      </ul>
-    </details>
-  );
-}
-
 export function AppShell() {
   const { orgId = "" } = useParams();
   const { me, refresh } = useAuth();
@@ -176,7 +149,12 @@ export function AppShell() {
   // Module of the current page (first path segment after /o/:orgId) and whether this viewer may open it.
   const pageModule = loc.pathname.split("/")[3] ?? "";
   const gated = pageModule in MODULE_MIN_PLAN && !access.includes(pageModule);
-  const { data: brand } = useApi<{ displayName: string | null; logoUrl: string | null; accent: string | null }>(orgId ? `/orgs/${orgId}/branding` : null);
+  const { data: brand, reload: reloadBrand } = useApi<{ displayName: string | null; logoUrl: string | null; accent: string | null }>(orgId ? `/orgs/${orgId}/branding` : null);
+  useEffect(() => {
+    const onChange = () => void reloadBrand();
+    window.addEventListener(BRANDING_CHANGED, onChange);
+    return () => window.removeEventListener(BRANDING_CHANGED, onChange);
+  }, [reloadBrand]);
   const accentStyle = brand?.accent ? ({ "--accent": brand.accent, "--accent-ink": inkFor(brand.accent) } as React.CSSProperties) : undefined;
   const brandMark = brand?.displayName || brand?.logoUrl ? (
     <span className="inline-flex min-w-0 items-center gap-2 font-semibold">
@@ -208,7 +186,7 @@ export function AppShell() {
           <span className="min-w-0">
             <span className="block truncate font-medium">{current?.name ?? "Organización"}</span>
             <span className="block text-xs text-mute">
-              Plan {PLAN_LABEL[access.plan]} · {current?.role ?? ""}
+              Plan {PLAN_LABEL[access.plan]} · {current ? (ROLE_LABELS[current.role] ?? current.role) : ""}
             </span>
           </span>
           <ChevronsUpDown className="size-4 shrink-0 text-mute" />
@@ -267,7 +245,6 @@ export function AppShell() {
             </ul>
           </div>
         ))}
-        <LockedModules groups={navFor(orgId)} plan={access.plan} bypass={access.bypass} filter={filter} />
       </nav>
       {!access.bypass && access.plan !== "agency" && (
         <div className="px-3 pb-3">
@@ -310,7 +287,7 @@ export function AppShell() {
   );
 
   return (
-    <div className="min-h-full overflow-x-clip lg:grid lg:grid-cols-[272px_1fr] print:block" style={accentStyle}>
+    <div className="min-h-full overflow-x-clip lg:grid lg:grid-cols-[272px_minmax(0,1fr)] print:block" style={accentStyle}>
       <aside className="sticky top-0 hidden h-dvh border-r border-line bg-bg lg:block print:hidden">{sidebar}</aside>
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">

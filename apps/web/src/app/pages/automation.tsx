@@ -34,6 +34,26 @@ const NEW_ACT: Record<string, () => Act> = {
 };
 const ACT_LABEL: Record<string, string> = { create_task: "Crear tarea", set_stage: "Cambiar etapa", assign: "Asignar a", notify_team: "Avisar al equipo por correo", webhook: "Enviar webhook firmado" };
 
+/** Contact chooser for the dry run: names from the CRM, so nobody has to copy an internal id. */
+export function LeadPicker({ orgId, id, value, onChange }: { orgId: string; id: string; value: string; onChange: (leadId: string) => void }) {
+  const { data, error, loading } = useApi<{ items: { id: string; name: string; company: string | null }[] }>(`/orgs/${orgId}/crm/leads`);
+  if (error) return <ErrorState error={error} />;
+  if (!loading && data?.items.length === 0) return <p className="text-sm text-mute">Aún no tienes contactos en el CRM. Crea uno de prueba para simular la regla.</p>;
+  return (
+    <Field label="¿Con qué contacto la probamos?" htmlFor={id} hint="No se ejecuta nada: solo te decimos qué haría.">
+      <Select id={id} value={value} disabled={loading} onChange={(e) => onChange(e.target.value)}>
+        <option value="">{loading ? "Cargando contactos…" : "Elige un contacto"}</option>
+        {data?.items.slice(0, 100).map((l) => (
+          <option key={l.id} value={l.id}>
+            {l.name}
+            {l.company ? ` · ${l.company}` : ""}
+          </option>
+        ))}
+      </Select>
+    </Field>
+  );
+}
+
 export function AutomationsPage() {
   const { orgId } = useParams();
   const access = useOrgAccess(orgId);
@@ -130,8 +150,8 @@ export function AutomationsPage() {
                   )}
                   {dry.ruleId === r.id && (
                     <div className="mt-4 rounded-xl border border-line p-3">
-                      <Field label="ID del contacto para simular (cópialo del CRM)" htmlFor={`dry-${r.id}`}><Input id={`dry-${r.id}`} value={dry.leadId} onChange={(e) => setDry({ ruleId: r.id, leadId: e.target.value })} placeholder="00000000-0000-…" /></Field>
-                      <Button className="mt-2 min-h-9" loading={busy === "dry"} onClick={runDry} disabled={dry.leadId.trim().length !== 36}>Simular sin ejecutar</Button>
+                      <LeadPicker orgId={orgId!} id={`dry-${r.id}`} value={dry.leadId} onChange={(leadId) => setDry({ ruleId: r.id, leadId })} />
+                      <Button className="mt-2 min-h-9" loading={busy === "dry"} onClick={runDry} disabled={!dry.leadId}>Simular sin ejecutar</Button>
                       {dry.out && <p className="mt-2 text-sm">{dry.out.matches ? `Se cumplirían las condiciones y haría: ${dry.out.wouldDo.join("; ")}.` : "Las condiciones NO se cumplen para este contacto: no haría nada."}</p>}
                     </div>
                   )}

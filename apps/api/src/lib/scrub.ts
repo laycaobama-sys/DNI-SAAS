@@ -28,16 +28,19 @@ const DROP_KEYS = new Set([
 ]);
 /** «model» is also an attribution model (plain text): only AI model identifiers are dropped. */
 const AI_MODEL_ID = /(^-$|^[\w.-]+\/[\w.:@-]+$|@cf|:free|gemini|gemma|llama|glm-|gpt-|flux|qwen|mistral|deepseek|claude|kimi|nemotron)/i;
-const AI_PROVIDERS = new Set(["workers_ai", "openrouter", "groq", "gemini", "ollama", "cache", "cloudflare", "google_gemini"]);
+const AI_PROVIDERS = new Set(["workers_ai", "openrouter", "groq", "gemini", "ollama", "cache", "cloudflare", "google_gemini", "claude"]);
 const NAME_PATTERNS: RegExp[] = [
   /@cf\/[\w./-]+/gi,
   /\b[\w-]+\/[\w.-]+:free\b/gi,
   /\bopenai\/gpt-oss[\w.-]*/gi,
   /\bgemini-[\w.-]+/gi,
-  /\bgemma[\w.-]*/gi,
-  /\bllama[\w.-]*/gi,
+  /\bclaude-[\w.-]+/gi,
+  /\bClaude (?:Sonnet|Haiku|Opus)(?: [\d.]+)?/gi,
+  // Versioned ids only: «llamada», «llamar» or a person called Gemma are ordinary words.
+  /\bgemma[- ]?\d[\w.-]*/gi,
+  /\b(?:meta-)?llama(?:-[\w.]|[ ]?\d)[\w.-]*/gi,
   /\bglm-[\w.-]+/gi,
-  /\bflux[\w.-]*\b/gi,
+  /\bflux(?:-[\w.]|[ ]?\d)[\w.-]*/gi,
   /\bCloudflare Workers AI\b/gi,
   /\bWorkers AI\b/gi,
   /\bOpenRouter\b/gi,
@@ -46,7 +49,10 @@ const NAME_PATTERNS: RegExp[] = [
   /\bOllama\b/gi,
 ];
 
-/** GEO text: the measured engine stays («Gemini»), its model id/version never shows. */
+/** Routes whose text is written by the platform (job events, audit diffs, usage): provider names are hidden there. */
+export const TECHNICAL_PATHS = /\/orgs\/[^/]+\/(jobs|audit-logs|ai|usage|billing)(\/|$)/;
+
+/** The measured engine stays («Gemini»), its model id/version never shows. */
 export function scrubModelIds(s: string): string {
   return s.replace(/\bgemini-[\w.-]+/gi, "Gemini").replace(/@cf\/[\w./-]+|\b[\w-]+\/[\w.-]+:free\b|\bopenai\/gpt-oss[\w.-]*/gi, AI_BRAND);
 }
@@ -59,9 +65,9 @@ export function scrubText(s: string): string {
 }
 
 /**
- * `keepEngineNames`: AI Visibility (GEO) measures how PUBLIC assistants (Gemini, ChatGPT…) talk about
- * the brand. There the engine name is the source of the metric, not the AI that powers DNI Growth, so
- * it is kept (hiding it would make the metric's source false). Model ids, versions and costs still go.
+ * `keepEngineNames`: used for everything except the technical routes (see TECHNICAL_PATHS). Articles, keywords,
+ * audits and AI Visibility talk about PUBLIC assistants («aparecer en Gemini»): that is the customer's text or
+ * the source of a metric, and rewriting it would corrupt it on the next save. Model ids, versions and costs still go.
  */
 export function scrubAi(value: unknown, key = "", opts: { keepEngineNames?: boolean } = {}): unknown {
   if (typeof value === "string") {

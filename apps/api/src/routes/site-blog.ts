@@ -6,6 +6,7 @@ import { auditStmt } from "../lib/audit";
 import { ApiError, assertUuid, notFound, parseBody } from "../lib/http";
 import { SITE_SECURITY_HEADERS } from "../lib/site-headers";
 import { nowIso, uuid } from "../lib/util";
+import { SITE_DATES } from "../lib/site-dates";
 import { requireScope } from "../middleware";
 
 /**
@@ -15,7 +16,7 @@ import { requireScope } from "../middleware";
  */
 
 /** Public pages listed in the sitemap besides the blog posts. */
-export const SITE_PAGES = ["/", "/precios", "/blog", "/seguridad", "/legal/garantia", "/legal/privacidad", "/legal/aviso-legal", "/legal/condiciones", "/legal/eliminacion-datos"];
+export const SITE_PAGES = ["/", "/precios", "/blog", "/seguridad", "/legal/garantia", "/legal/privacidad", "/legal/aviso-legal", "/legal/condiciones", "/legal/eliminacion-datos", "/subencargados", "/legal/encargo-tratamiento", "/estado", "/herramientas", "/herramientas/robots-txt-bots-ia", "/herramientas/generador-llms-txt", "/herramientas/generador-schema", "/herramientas/generador-faq-aeo", "/herramientas/vista-previa-google", "/herramientas/comprobador-sitemap", "/herramientas/etiquetas-open-graph", "/herramientas/calculadora-valor-trafico", "/herramientas/preparada-para-ia", "/herramientas/palabras-clave-competidor", "/herramientas/comprobador-enlaces-rotos", "/herramientas/comprobador-imagen-compartir", "/seo-con-ia", "/geo-posicionar-en-chatgpt", "/auditoria-seo-gratis", "/seo-wordpress", "/seo-shopify", "/para-agencias", "/sectores/clinicas", "/sectores/despachos", "/sectores/ecommerce", "/sectores/restaurantes", "/sectores/inmobiliarias", "/sectores/reformas", "/guia-como-aparecer-en-chatgpt", "/comparativas", "/comparativa/ahrefs", "/comparativa/babylovegrowth", "/comparativa/dinorank", "/comparativa/gohighlevel", "/comparativa/metricool", "/comparativa/otterly", "/comparativa/outrank", "/comparativa/peec-ai", "/comparativa/se-ranking", "/comparativa/semrush", "/comparativa/seobot", "/comparativa/surfer-seo", "/comparativa/writesonic", "/glosario", "/novedades", "/sobre-nosotros", "/para-asistentes-ia"];
 
 interface PostRow {
   id: string;
@@ -35,6 +36,9 @@ const ENT: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"
 const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => ENT[ch]!);
 const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{1,78}[a-z0-9])$/;
 const day = (iso: string) => new Date(iso).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Madrid" });
+
+/** Browser and results title: the brand goes after the headline only when the whole fits without being cut (65 characters). */
+export const pageTitle = (headline: string): string => (`${headline} · DNI Growth`.length <= 65 ? `${headline} · DNI Growth` : headline);
 
 /** URL slug from a title: ASCII, lowercase, hyphenated, 3–80 characters, cut on a word boundary. */
 export function blogSlug(title: string): string {
@@ -74,7 +78,7 @@ export const PAGE_HEADERS = { "content-type": "text/html; charset=utf-8", ...SIT
 const FALLBACK_SHELL = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Blog · DNI Growth</title><meta name="description" content=""><link rel="canonical" href=""><meta property="og:type" content="website"><meta property="og:title" content=""><meta property="og:description" content=""><meta property="og:url" content=""></head><body><main id="main" class="legal blog" data-blog-main></main></body></html>`;
 
 /** The built blog.html (header, footer, hashed CSS) is the template; the Worker fills title, meta and main. */
-async function shell(c: Context<AppEnv>): Promise<string> {
+export async function shell(c: Context<AppEnv>): Promise<string> {
   if (!c.env.ASSETS) return FALLBACK_SHELL;
   try {
     const res = await c.env.ASSETS.fetch(new Request(new URL("/blog", c.req.url)));
@@ -85,7 +89,7 @@ async function shell(c: Context<AppEnv>): Promise<string> {
   }
 }
 
-function fill(tpl: string, p: { title: string; description: string; canonical: string; main: string; ogType: "website" | "article"; jsonLd: unknown; noindex?: boolean }): string {
+export function fill(tpl: string, p: { title: string; description: string; canonical: string; main: string; ogType: "website" | "article"; jsonLd: unknown; noindex?: boolean }): string {
   const ld = JSON.stringify(p.jsonLd).replace(/</g, "\\u003c");
   return tpl
     .replace(/<title>[^<]*<\/title>/, `<title>${esc(p.title)}</title>`)
@@ -111,7 +115,7 @@ export function registerPublicBlog(app: Hono<AppEnv>) {
     const origin = c.env.APP_ORIGIN.replace(/\/$/, "");
     const { results } = await publishedPosts(c.env.DB);
     const intro =
-      "<h1>Blog</h1><p class=\"blog-lead\">Guías prácticas de SEO técnico, GEO y AEO para pymes y agencias. Cada artículo nace en nuestro propio Content Studio y lo revisa y aprueba una persona antes de publicarse, con sus fuentes.</p>";
+      "<h1>Blog</h1><p class=\"blog-lead\">Guías prácticas de SEO técnico, GEO y AEO para pymes y agencias. Las escribimos con ayuda de inteligencia artificial, las contrastamos con fuentes oficiales, que enlazamos al final, y DNI Growth responde de lo que publica.</p>";
     const list = results.length
       ? `<ul class="blog-list">${results
           .map(
@@ -119,10 +123,21 @@ export function registerPublicBlog(app: Hono<AppEnv>) {
               `<li><article><h2><a href="/blog/${esc(p.slug)}">${esc(p.title)}</a></h2>${p.description ? `<p>${esc(p.description)}</p>` : ""}<p class="blog-meta"><time datetime="${esc(p.published_at)}">${esc(day(p.published_at))}</time></p></article></li>`,
           )
           .join("")}</ul>`
-      : `<div class="blog-empty" role="status"><p><strong>Todavía no hemos publicado artículos.</strong></p><p>Publicaremos solo contenido revisado por una persona y con fuentes, nunca textos en serie. Mientras tanto, puedes <a href="/app/register">auditar tu web gratis</a> o leer <a href="/#como-funciona">cómo funciona DNI Growth</a>.</p></div>`;
+      : `<div class="blog-empty" role="status"><p><strong>Todavía no hemos publicado artículos.</strong> Preferimos tardar a publicar textos en serie: cada guía se contrasta con fuentes oficiales y las enlaza.</p></div>
+<h2>Qué vas a encontrar aquí</h2>
+<ul>
+<li><strong>Cómo aparecer en ChatGPT y otros asistentes:</strong> qué mira cada asistente, qué es el archivo llms.txt y cómo comprobar si te citan, sin prometer resultados.</li>
+<li><strong>SEO técnico paso a paso:</strong> títulos, descripciones, enlaces canónicos, datos estructurados y velocidad, con ejemplos reales de auditorías.</li>
+<li><strong>Search Console para principiantes:</strong> qué significan clics, impresiones, CTR y posición media, y qué decisiones tomar con ellos.</li>
+<li><strong>SEO local en España y para tiendas online:</strong> fichas, reseñas, páginas de categoría y producto.</li>
+<li><strong>GEO frente a SEO:</strong> en qué se parecen, en qué no y por qué ninguna herramienta puede garantizar posiciones.</li>
+</ul>
+<h2>Cómo escribimos</h2>
+<p>Cada artículo explica de dónde sale cada dato, separa lo observado de lo estimado y se revisa cuando cambian las reglas de Google o de los asistentes. No compramos enlaces ni publicamos textos en serie.</p>
+<p>Mientras llegan los primeros artículos, puedes <a href="/#auditar">auditar tu web gratis en unos segundos</a>, ver <a href="/precios">los planes y lo que incluye cada uno</a> o leer <a href="/seguridad">cómo protegemos tus datos</a>.</p>`;
     const html = fill(await shell(c), {
       title: "Blog · DNI Growth",
-      description: "Guías de SEO técnico, GEO y AEO revisadas por una persona y con fuentes. Sin promesas de posiciones.",
+      description: "Guías de SEO técnico, GEO y AEO con fuentes oficiales enlazadas. Sin promesas de posiciones.",
       canonical: `${origin}/blog`,
       ogType: "website",
       main: `${intro}${list}<p class="blog-feed"><a href="/blog/feed.xml">Suscribirse por RSS</a></p>`,
@@ -149,7 +164,7 @@ export function registerPublicBlog(app: Hono<AppEnv>) {
           `<item><title>${esc(p.title)}</title><link>${origin}/blog/${esc(p.slug)}</link><guid isPermaLink="true">${origin}/blog/${esc(p.slug)}</guid><pubDate>${new Date(p.published_at).toUTCString()}</pubDate><description>${esc(p.description)}</description></item>`,
       )
       .join("");
-    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Blog de DNI Growth</title><link>${origin}/blog</link><description>Guías de SEO técnico, GEO y AEO revisadas por una persona.</description><language>es-es</language>${items}</channel></rss>\n`;
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Blog de DNI Growth</title><link>${origin}/blog</link><description>Guías de SEO técnico, GEO y AEO con fuentes oficiales enlazadas.</description><language>es-es</language>${items}</channel></rss>\n`;
     return c.body(xml, 200, { "content-type": "application/rss+xml; charset=utf-8", "cache-control": "public, max-age=300", "x-content-type-options": "nosniff" });
   });
 
@@ -171,9 +186,9 @@ export function registerPublicBlog(app: Hono<AppEnv>) {
       return c.body(html, 404, { ...PAGE_HEADERS, "cache-control": "no-store" });
     }
     const url = `${origin}/blog/${post.slug}`;
-    const main = `<article class="post"><p class="blog-meta"><a href="/blog">← Blog</a> · <time datetime="${esc(post.published_at)}">${esc(day(post.published_at))}</time>${post.updated_at.slice(0, 10) !== post.published_at.slice(0, 10) ? ` · actualizado el <time datetime="${esc(post.updated_at)}">${esc(day(post.updated_at))}</time>` : ""}</p><h1>${esc(post.title)}</h1>${markdownToSafeHtml(bodyWithoutTitle(post.body_md))}<p class="blog-review">Revisado y aprobado por una persona del equipo de DNI Growth antes de publicarse. Ningún contenido garantiza posiciones en buscadores ni menciones en motores de IA.</p></article>`;
+    const main = `<article class="post"><p class="blog-meta"><a href="/blog">← Blog</a> · <time datetime="${esc(post.published_at)}">${esc(day(post.published_at))}</time>${post.updated_at.slice(0, 10) !== post.published_at.slice(0, 10) ? ` · actualizado el <time datetime="${esc(post.updated_at)}">${esc(day(post.updated_at))}</time>` : ""}</p><h1>${esc(post.title)}</h1>${markdownToSafeHtml(bodyWithoutTitle(post.body_md))}<p class="blog-review">Escrito con ayuda de inteligencia artificial y contrastado con las fuentes que enlaza. DNI Growth autoriza su publicación y responde de su contenido. Ningún contenido garantiza posiciones en buscadores ni menciones en motores de IA.</p></article>`;
     const html = fill(tpl, {
-      title: `${post.title} · Blog de DNI Growth`,
+      title: pageTitle(post.title),
       description: post.description || "Artículo del blog de DNI Growth.",
       canonical: url,
       ogType: "article",
@@ -201,8 +216,12 @@ export function registerPublicBlog(app: Hono<AppEnv>) {
     const origin = c.env.APP_ORIGIN.replace(/\/$/, "");
     const { results } = await publishedPosts(c.env.DB, 5000);
     const latest = results[0]?.updated_at;
+    const lastmod = (p: string) => {
+      const day = p === "/blog" ? latest?.slice(0, 10) : SITE_DATES[p];
+      return day ? `<lastmod>${day}</lastmod>` : "";
+    };
     const urls = [
-      ...SITE_PAGES.map((p) => `  <url><loc>${origin}${p}</loc>${p === "/blog" && latest ? `<lastmod>${latest.slice(0, 10)}</lastmod>` : ""}</url>`),
+      ...SITE_PAGES.map((p) => `  <url><loc>${origin}${p}</loc>${lastmod(p)}</url>`),
       ...results.map((p) => `  <url><loc>${origin}/blog/${esc(p.slug)}</loc><lastmod>${p.updated_at.slice(0, 10)}</lastmod></url>`),
     ];
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;

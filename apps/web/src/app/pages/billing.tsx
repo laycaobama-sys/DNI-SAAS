@@ -68,7 +68,7 @@ export function PlanPicker({ data, orgId, canPay, stripeSub, planExtras }: { dat
               onClick={() => setInterval(k)}
               className={`rounded-full px-4 py-1.5 ${interval === k ? "bg-accent text-accent-ink" : "text-mute hover:text-ink"}`}
             >
-              {k === "month" ? "Mensual" : "Anual · 2 meses gratis"}
+              {k === "month" ? "Mensual" : "Anual · ahorra un 16 %"}
             </button>
           ))}
         </div>
@@ -230,7 +230,7 @@ export function SubscriptionPanel({ data, orgId, reload, openPortal, portalBusy 
                 )}
                 {reasonInfo.offer === "pause" && (
                   <>
-                    <p>Puedes pausar la suscripción de 1 a 3 meses: no se cobra nada y tus datos se quedan como están.</p>
+                    <p>Puedes pausar la suscripción de 1 a 3 meses: no se cobra nada y tus datos se quedan como están. Mientras dure la pausa usas el plan Gratis, así que las landings publicadas y las automatizaciones descansan.</p>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <Select aria-label="Meses de pausa" value={String(months)} onChange={(e) => setMonths(Number(e.target.value))} className="w-auto">
                         {[1, 2, 3].map((m) => (
@@ -333,6 +333,7 @@ export function GuaranteeCard({ orgId, canManage }: { orgId: string; canManage: 
                 <span>
                   <span className="font-medium">{r.label}</span>
                   <span className="block text-xs text-mute">{r.detail}</span>
+                  {!r.met && r.todo ? <span className="block text-xs text-ink">Qué hacer: {r.todo}</span> : null}
                 </span>
                 <span className="sr-only">{r.met ? "cumplido" : "pendiente"}</span>
               </li>

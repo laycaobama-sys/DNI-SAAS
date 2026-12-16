@@ -12,6 +12,7 @@
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.21.0",
     "@dni/core": "workspace:*",
     "hono": "4.13.19",
     "zod": "4.6.7"

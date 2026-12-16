@@ -1,6 +1,6 @@
 # Cobros con Stripe: estado, cómo funciona y cuánto cuesta
 
-Última revisión: 2026-11-24. Decisiones de diseño en [ADR 0022](adr/0022-cobros-v2.md) y [ADR 0024](adr/0024-planes-y-reconciliacion-stripe.md); lo que queda para la titular (abogado e IVA) en [BLOQUEOS.md §2–§3](BLOQUEOS.md).
+Última revisión: 2026-12-16. Decisiones de diseño en [ADR 0022](adr/0022-cobros-v2.md), [ADR 0024](adr/0024-planes-y-reconciliacion-stripe.md) y [ADR 0031](adr/0031-cada-cliente-su-plan-e-iva.md); lo que queda para la titular (abogado e IVA) en [BLOQUEOS.md §2–§3](BLOQUEOS.md).
 
 ## Estado
 
@@ -13,7 +13,7 @@
 | URL legales que muestra Stripe | Redirigen con 301 a `/legal/condiciones`, `/legal/privacidad` y `/#contacto` | `curl -I https://dnigrowth.com/terminos-y-condiciones` → 301 |
 | Clave en el Worker | **Real** (cuenta «DNI Growth-IA»), guardada por la titular con `wrangler secret put` el 2026-11-23 | Ajuste `stripe_account_live`: `chargesEnabled: true`, `detailsSubmitted: true` (22:35 UTC) |
 | Catálogo en modo real | 4 planes × mensual y anual, cupón, portal (`bpc_…`) y webhook firmado (9 eventos) sincronizados solos por el cron | Ajustes `stripe_catalog_signature_live`, `stripe_portal_config_live` y `stripe_webhook_endpoint_live` → `https://dnigrowth.com/api/v1/webhooks/stripe`, 2026-11-23 22:35 UTC |
-| IVA en modo real | Stripe Tax automático (la cuenta lo tiene activo; ~0,5 % por cobro) | `stripe_tax_mode_live = automatic`. Para pasar al 21 % fijo: desactivar Stripe Tax y pulsar «Sincronizar» ([BLOQUEOS §3](BLOQUEOS.md)) |
+| IVA en modo real | 21 % fijo (IVA España). Stripe Tax está activo pero sin España registrada, y así calcularía un 0 % | Ver [BLOQUEOS §3](BLOQUEOS.md) y [ADR 0031](adr/0031-cada-cliente-su-plan-e-iva.md) |
 | Pagos para el público | **Abiertos** | `GET /api/v1/public/pricing-status` → `{"paymentsOpen":true}` (2026-11-24) |
 | Primer cobro real | Sin datos todavía | No se usan tarjetas de prueba en producción |
 | Catálogo en modo prueba | 4 planes × mensual y anual, cupón, portal y webhook (9 eventos) sincronizados | `POST /api/v1/admin/billing/stripe/sync` → 200; auditoría `platform.stripe_catalog_sync` 2026-11-23 17:32 |
@@ -21,7 +21,7 @@
 
 ## Planes (precios sin IVA)
 
-| Plan | Mensual | Anual (2 meses gratis) | Prueba | Garantía 90 días |
+| Plan | Mensual | Anual (16 % menos) | Prueba | Garantía 90 días |
 |---|---|---|---|---|
 | Free | 0 € | — | — | — |
 | Starter | 49 € | 492 € (41 €/mes) | — | — |
@@ -38,11 +38,12 @@ Fuente única: `packages/core/src/pricing.ts` (web pública, /precios, JSON-LD, 
 | Clave | `STRIPE_SECRET_KEY` solo en los secretos de Cloudflare. Nunca se muestra ni se registra. |
 | Acceso | `BILLING_ENABLED="auto"`: con clave de prueba solo las administradoras de la plataforma pueden abrir el pago; con clave real el pago se abre al público **solo** cuando Stripe confirma `charges_enabled`. Estado público en `GET /api/v1/public/pricing-status`. |
 | Sincronización automática | El cron, en el minuto siguiente a guardar una clave (y cada hora si cambian precios o eventos), crea o actualiza productos `dni_growth_<plan>` («DNI Growth · Plan X»), precios por `lookup_key` (mensual y anual), IVA, cupón de retención, portal de cliente y webhook firmado (secreto cifrado en D1). Idempotente: no duplica nada; un precio nuevo archiva el anterior y los clientes conservan el suyo. |
-| IVA | Stripe Tax si la cuenta lo tiene activo; si no, tipo fijo IVA España 21 % creado por la plataforma. Precios con IVA aparte. |
-| Checkout | Stripe Checkout en español, aceptación de condiciones obligatoria (versión guardada), dirección y NIF-IVA. Una suscripción por organización; la prueba de 7 días solo una vez por organización. |
-| Portal | Cambiar de plan o de periodo (las subidas al momento con prorrateo, las bajadas al final del periodo), tarjeta, facturas y cancelación al final del periodo. |
+| IVA | Stripe Tax solo si está activo **y** España figura en sus registros; si no, tipo fijo IVA España 21 % creado por la plataforma. Precios con IVA aparte. |
+| Checkout | Stripe Checkout en español, aceptación de condiciones obligatoria (versión guardada), dirección y NIF-IVA. Una suscripción por organización; la prueba de 7 días solo una vez por persona y organización. |
+| Portal | Cambiar de plan o de periodo (las subidas se cobran al momento con prorrateo y, si la tarjeta falla, se conserva el plan pagado; las bajadas, al final del periodo), tarjeta, facturas y cancelación al final del periodo. |
 | Retención honesta | Pausa de 1 a 3 meses, oferta del 30 % durante 2 meses solo si el motivo es el precio y una sola vez, bajada de plan; cancelar siempre a un clic. |
 | Impagos | 7 días de gracia con el plan intacto; después Free sin borrar nada; se recupera al pagar. |
+| Cuenta compartida | DNI Directos cobra en la misma cuenta. DNI Growth solo escribe en sus productos, precios, portal y webhook, e ignora los avisos de los demás. |
 | Pago confirmado | El plan se abre solo si Stripe confirma el pago (`payment_status = paid`); la prueba gratuita queda como «en prueba» y un adeudo bancario pendiente como «incompleto» hasta que se cobra. |
 | Reconciliación | Al volver de Checkout, la página llama a `POST /orgs/:id/billing/sync`, que lee la sesión y la suscripción en Stripe y las aplica. Cada hora, el cron revisa los pagos de las últimas 48 h sin noticias y los periodos vencidos hace más de 6 h. Solo lecturas, idempotente, nunca aplica una suscripción de otra organización ([ADR 0024](adr/0024-planes-y-reconciliacion-stripe.md)). |
 | Red de seguridad | Una suscripción cancelada al final del periodo pasa a Free 2 días después aunque no llegue el aviso de Stripe. |

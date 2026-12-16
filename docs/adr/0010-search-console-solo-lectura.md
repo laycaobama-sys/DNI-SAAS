@@ -18,3 +18,12 @@ El backlog F3 pide «OAuth GSC seguro: lectura de propiedad permitida, refresh y
 ## Consecuencias
 - El permiso `webmasters.readonly` es «sensible» para Google: mientras la app no pase la verificación de Google, la pantalla de consentimiento muestra el aviso de app no verificada y el uso queda limitado (usuarios de prueba o hasta 100 usuarios nuevos). Para abrirlo a todos los clientes hay que solicitar la verificación del permiso en Google Auth Platform (decisión y trámite de la titular; sin coste).
 - La «Google Search Console API» debe estar habilitada en el proyecto de Google Cloud; si no, la conexión se guarda y el panel explica el error hasta pulsar «Actualizar propiedades».
+
+## Ampliación · 2026-12-16 · Datos de la IA generativa de Google
+- El 9 de diciembre de 2026 Google añadió a la Search Analytics API el parámetro `scope: "generativeAi"` (resúmenes con IA y modo IA), con historial desde el 18 de mayo de 2026. Usa el mismo permiso de solo lectura y no tiene coste.
+- La sincronización diaria pide además los clics, las impresiones y el CTR por día (90 días) y por página (28 días). Si Google rechaza esta parte, la sincronización principal sigue siendo válida y el panel dice qué pasó. Una respuesta vacía se enseña como cero real, con su fecha.
+- Google no da consultas ni posición media en esta parte, así que no se guardan ni se estiman.
+- Estos clics ya están dentro de los totales. El aviso antiguo («no incluyen respuestas de IA») era incorrecto y se ha cambiado.
+- Tablas nuevas `gsc_ai_daily` y `gsc_ai_pages` y dos columnas en `gsc_properties` (migración aditiva `0030`). Se borran con la propiedad o al pedir el borrado de los datos importados.
+- Se ve en **Search Console** (todos los planes) y, resumido, en **Visibilidad en IA**, junto al muestreo de Gemini. Igual que el resto de datos de Google, no se envía a ningún modelo de IA.
+- Pruebas: `searchconsole.test.ts` (datos, rechazo de Google, respuesta vacía, borrado).

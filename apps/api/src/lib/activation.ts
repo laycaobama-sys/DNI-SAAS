@@ -65,6 +65,7 @@ export async function activationFor(db: D1Database, orgId: string): Promise<Acti
   const brandHref = profile ? `${base}/brands/${profile.brand_id}` : brand ? `${base}/brands/${brand.id}` : `${base}/analyze`;
   const competitors = parseJson<unknown[]>(profile?.competitors_json, []);
   const contentAllowed = planIncludes(plan.code, "content");
+  const cmsAllowed = planIncludes(plan.code, "cms");
   const st = (key: ActivationStepKey, done: boolean): StepStatus => (done ? "done" : skipped.has(key) ? "skipped" : "pending");
 
   const steps: ActivationStep[] = [
@@ -88,7 +89,7 @@ export async function activationFor(db: D1Database, orgId: string): Promise<Acti
     },
     {
       key: "analytics",
-      title: "Conecta Google Search Console o Analytics",
+      title: planIncludes(plan.code, "analytics") ? "Conecta Google Search Console o Analytics" : "Conecta Google Search Console",
       description: "Solo lectura. Así medimos con tus propios datos de Google si los cambios funcionan.",
       status: st("analytics", (analytics?.n ?? 0) > 0),
       href: `${base}/search-console`,
@@ -99,10 +100,12 @@ export async function activationFor(db: D1Database, orgId: string): Promise<Acti
       key: "cms",
       title: "Conecta tu CMS",
       description: "Para publicar en tu web los artículos que apruebes.",
-      status: (cms?.n ?? 0) > 0 ? "done" : skipped.has("cms") ? "skipped" : "unavailable",
-      href: `${base}/integrations`,
-      cta: "Ver integraciones",
-      note: "En desarrollo: la conexión con WordPress todavía no está disponible. Mientras tanto, exporta cada artículo aprobado en HTML o Markdown y pégalo en tu web.",
+      status: (cms?.n ?? 0) > 0 ? "done" : skipped.has("cms") ? "skipped" : cmsAllowed ? "pending" : "locked",
+      href: cmsAllowed ? `${base}/content` : `${base}/billing`,
+      cta: cmsAllowed ? "Conectar WordPress" : "Ver planes",
+      note: cmsAllowed
+        ? "Abre cualquier contenido aprobado y publícalo en WordPress o Ghost, o envíalo con un webhook firmado (Webflow con Make o Zapier). Shopify está en desarrollo: mientras, exporta en HTML o Markdown."
+        : "La publicación en WordPress está incluida desde el plan Starter. Mientras, exporta cada artículo aprobado en HTML o Markdown.",
     },
     {
       key: "mode",
@@ -123,13 +126,15 @@ export async function activationFor(db: D1Database, orgId: string): Promise<Acti
       note: contentAllowed ? undefined : "El estudio de contenidos está incluido desde el plan Starter (o en la prueba de 7 días de Growth).",
     },
   ];
-  const done = steps.filter((s) => s.status === "done").length;
+  // A step that needs a higher plan is not shown: the guide only asks for things this customer can do today.
+  const visible = steps.filter((s) => s.status !== "locked");
+  const done = visible.filter((s) => s.status === "done").length;
   return {
-    steps,
+    steps: visible,
     done,
-    total: steps.length,
-    percent: Math.round((100 * done) / steps.length),
-    next: steps.find((s) => s.status === "pending")?.key ?? null,
+    total: visible.length,
+    percent: Math.round((100 * done) / visible.length),
+    next: visible.find((s) => s.status === "pending")?.key ?? null,
     publishingMode: onboarding?.publishing_mode ?? null,
     articlesPerWeek: onboarding?.articles_per_week ?? null,
     publicAudit: audit ?? null,

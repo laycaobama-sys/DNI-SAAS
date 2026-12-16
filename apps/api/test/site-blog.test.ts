@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blogDescription, blogSlug } from "../src/routes/site-blog";
+import { blogDescription, blogSlug, pageTitle } from "../src/routes/site-blog";
 import { createHarness } from "./helpers";
 
 /** Public blog at /blog fed by Content Studio (ADR 0020): only approved articles of the site's own org. */
@@ -35,6 +35,14 @@ const BODY = [
   "<script>alert('x')</script> [trampa](javascript:alert(1))",
 ].join("\n");
 
+describe("page title of a guide", () => {
+  it("adds the brand only when the whole title fits in the results", () => {
+    expect(pageTitle("Qué es llms.txt y si de verdad lo necesitas")).toBe("Qué es llms.txt y si de verdad lo necesitas · DNI Growth");
+    const long = "SEO local en España: guía para negocios con local o a domicilio";
+    expect(pageTitle(long)).toBe(long);
+  });
+});
+
 describe("public blog and dynamic sitemap", () => {
   it("serves an empty but working blog and a sitemap that lists it", async () => {
     const { anon } = await setup();
@@ -47,7 +55,12 @@ describe("public blog and dynamic sitemap", () => {
     const map = await anon.get("/sitemap.xml");
     expect(map.status).toBe(200);
     expect(map.headers.get("content-type")).toContain("application/xml");
+    // Even empty, the blog page carries real content (what we will publish and how), never a thin page.
+    expect(blog.json).toContain("Qué vas a encontrar aquí");
+    expect(blog.json).not.toContain('content="noindex"');
     for (const p of ["/", "/blog", "/legal/privacidad", "/legal/aviso-legal", "/legal/condiciones", "/legal/eliminacion-datos"]) expect(map.json).toContain(`<loc>http://localhost:8787${p}</loc>`);
+    // Every page with its own HTML file says when it last changed.
+    expect(map.json).toMatch(/\/legal\/privacidad<\/loc><lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
     expect((await anon.get("/blog/no-existe")).status).toBe(404);
     expect((await anon.get("/blog/feed.xml")).json).toContain("<rss version=\"2.0\">");
   });
@@ -74,7 +87,7 @@ describe("public blog and dynamic sitemap", () => {
     expect(page.json).toContain("<h1>Cómo preparar la imagen social de tu web</h1>");
     expect(page.json.match(/<h1>/g)).toHaveLength(1);
     expect(page.json).toContain('"@type":"BlogPosting"');
-    expect(page.json).toContain("Revisado y aprobado por una persona");
+    expect(page.json).toContain("Escrito con ayuda de inteligencia artificial");
     expect(page.json).not.toMatch(/<script>alert/);
     expect(page.json).not.toContain('href="javascript:');
     expect((await anon.get("/blog")).json).toContain('href="/blog/como-preparar-la-imagen-social-de-tu-web"');

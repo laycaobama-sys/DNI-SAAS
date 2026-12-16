@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { MODULE_MIN_PLAN, moduleForApiPath, PLAN_ORDER, planIncludes } from "@dni/core";
+import { createApp } from "../src/app";
+import { runRules } from "../src/lib/rules";
+import { clientOrgLimits, getPlan, orgPlan } from "../src/lib/billing";
+import { scheduleGa4Syncs } from "../src/lib/ga4";
 import { claimPlatformOwner, createHarness } from "./helpers";
 
 /** One representative GET per module (relative to /orgs/:orgId). */
@@ -12,6 +16,8 @@ const PROBE: Record<string, string> = {
   authority: "/backlinks",
   creative: "/creative/images",
   video: "/video/projects",
+  social: "/social",
+  cms: "/cms",
   automations: "/automations/rules",
   attribution: "/crm/attribution",
   analytics: "/analytics",
@@ -48,6 +54,9 @@ describe("plan module matrix", () => {
     expect(moduleForApiPath("/analytics")).toBe("analytics");
     expect(moduleForApiPath("/analytics", "DELETE")).toBeNull();
     expect(moduleForApiPath("/backlinks/x", "DELETE")).toBeNull();
+    expect(moduleForApiPath("/content/abc/wordpress", "POST")).toBe("cms");
+    expect(moduleForApiPath("/content/abc/wordpress/unpublish", "POST")).toBe("cms");
+    expect(moduleForApiPath("/content/abc")).toBe("content");
   });
 });
 
@@ -122,6 +131,89 @@ describe("plan gate on the API", () => {
     const me = (await owner.get("/api/v1/auth/me")).json;
     const row = me.memberships.find((m: { id: string }) => m.id === client.json.id);
     expect(row).toMatchObject({ plan_code: "free", effective_plan: "agency" });
+  });
+});
+
+/**
+ * Every endpoint of the app, read from the router itself. A new one must either belong to a module (and then its
+ * plan is enforced) or be written here as part of every plan: nothing paid can be left open by forgetting it.
+ */
+describe("no paid feature is left without its plan check", () => {
+  const BASE = [
+    /^\/(activation|onboarding|dashboard|entitlements|usage|integrations|audit-logs|restore)$/,
+    /^\/(ai|advisor|billing|members|invitations|jobs|search-console|crawls|plans|media|sites|public-audits)(\/|$)/,
+    /^\/brands(\/:brandId\/profile(\/confirm)?)?$/,
+    /^\/branding$/,
+    /^\/crm\/(leads|forms|tasks|export)(\/|$)/,
+  ];
+  it("each route is either in the plan matrix or in the list of what every plan includes", () => {
+    const app = createApp({} as never);
+    const routes = new Set(app.routes.filter((r) => r.path.startsWith("/api/v1/orgs/:orgId/") && r.method !== "ALL" && r.method !== "DELETE").map((r) => `${r.method} ${r.path.replace("/api/v1/orgs/:orgId", "")}`));
+    expect(routes.size).toBeGreaterThan(120);
+    const open = [...routes].filter((r) => {
+      const [method, path] = r.split(" ") as [string, string];
+      return !moduleForApiPath(path, method) && !BASE.some((b) => b.test(path));
+    });
+    expect(open).toEqual([]);
+    const guarded = new Set([...routes].map((r) => moduleForApiPath(r.split(" ")[1]!, r.split(" ")[0]!)).filter(Boolean));
+    for (const m of Object.keys(MODULE_MIN_PLAN)) expect(guarded.has(m), m).toBe(true);
+  });
+});
+
+describe("leaving a plan closes what it paid for, and nothing is deleted", () => {
+  const setPlan = (h: ReturnType<typeof createHarness>, id: string, plan: string) => h.db.prepare("UPDATE organizations SET plan_code = ? WHERE id = ?").bind(plan, id).run();
+
+  it("automations rest on Free and work again when the plan comes back", async () => {
+    const h = createHarness();
+    const owner = await h.signup("owner@luna.es", "Olga");
+    const orgId = await h.createOrg(owner, "Panadería Luna", "growth");
+    const O = `/api/v1/orgs/${orgId}`;
+    const rule = await owner.post(`${O}/automations/rules`, { name: "Llamar", trigger: "lead_created", conditions: [], actions: [{ type: "create_task", title: "Llamar hoy", dueHours: 4 }], enabled: true });
+    expect(rule.status).toBe(201);
+    await setPlan(h, orgId, "free");
+    const lead = async (email: string) => (await owner.post(`${O}/crm/leads`, { name: "Ana", email })).json.id as string;
+    const tasks = async () => (await h.db.prepare("SELECT COUNT(*) AS n FROM crm_tasks WHERE organization_id = ? AND title = 'Llamar hoy'").bind(orgId).first<{ n: number }>())!.n;
+    const a = await lead("ana@x.es");
+    await runRules(h.env, { orgId, trigger: "lead_created", leadId: a, triggerRef: `lead:${a}:1` });
+    expect(await tasks()).toBe(0);
+    await setPlan(h, orgId, "growth");
+    await runRules(h.env, { orgId, trigger: "lead_created", leadId: a, triggerRef: `lead:${a}:2` });
+    expect(await tasks()).toBe(1);
+  });
+
+  it("Google Analytics stops being imported when the plan no longer includes it", async () => {
+    const h = createHarness();
+    Object.assign(h.env, { GOOGLE_CLIENT_ID: "id.apps.googleusercontent.com", GOOGLE_CLIENT_SECRET: "x", DATA_ENC_KEY: "a".repeat(64) });
+    const owner = await h.signup("owner@luna.es", "Olga");
+    const orgId = await h.createOrg(owner, "Panadería Luna", "starter");
+    await h.db.batch([
+      h.db.prepare("INSERT INTO integrations (id, organization_id, provider, status) VALUES ('i1', ?, 'google_analytics_4', 'connected')").bind(orgId),
+      h.db.prepare("INSERT INTO ga4_properties (id, organization_id, integration_id, property, display_name, selected) VALUES ('p1', ?, 'i1', 'properties/1', 'Web', 1)").bind(orgId),
+    ]);
+    await setPlan(h, orgId, "free");
+    expect(await scheduleGa4Syncs(h.env)).toHaveLength(0);
+    await setPlan(h, orgId, "starter");
+    expect(await scheduleGa4Syncs(h.env)).toHaveLength(1);
+  });
+
+  it("an agency that leaves the Agency plan no longer lends it to its clients, and each client has one web's quota", async () => {
+    const h = createHarness();
+    const owner = await h.signup("owner@luna.es", "Olga");
+    const agencyId = await h.createOrg(owner, "Agencia", "agency");
+    const client = (await owner.post(`/api/v1/orgs/${agencyId}/agency/clients`, { name: "Cliente" })).json.id as string;
+    const agency = await getPlan(h.db, "agency");
+    const inherited = await orgPlan(h.db, client);
+    expect(inherited).toEqual(clientOrgLimits(agency));
+    // «30 por web» on /precios: 450 articles for 15 webs.
+    expect(inherited.limits).toMatchObject({ brands: 1, clientOrgs: 0, articlesPerMonth: 30, pagesPerCrawl: agency.limits.pagesPerCrawl });
+    const effective = async () => (await owner.get("/api/v1/auth/me")).json.memberships.find((m: { id: string }) => m.id === client).effective_plan;
+    expect(await effective()).toBe("agency");
+    for (const plan of ["pro", "starter", "free"]) {
+      await setPlan(h, agencyId, plan);
+      expect((await orgPlan(h.db, client)).code, plan).toBe("free");
+      expect(await effective(), plan).toBe("free");
+      expect((await owner.get(`/api/v1/orgs/${client}/ads/overview`)).json.code, plan).toBe("plan_required");
+    }
   });
 });
 
@@ -203,6 +295,9 @@ describe("the limits each plan applies are at least what /precios sells", () => 
         expect(row, label).toBeDefined();
         const n = sold(row.values[offer.code], limits.brands ?? 1);
         if (n !== null) expect(limits[key] ?? 0, `${offer.code} · ${label}: vendido ${row.values[offer.code]}, límite ${key}=${limits[key]}`).toBeGreaterThanOrEqual(n);
+        // One figure everywhere: what the app shows is what the page sells. Two count something else: video projects are a
+        // total, not a monthly quota, and tracked prompts are question × engine.
+        if (n !== null && !["videoProjects", "trackedPrompts"].includes(key)) expect(limits[key], `${offer.code} · ${label}`).toBe(n);
       }
     }
   });

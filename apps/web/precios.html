@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Precios · DNI Growth</title>
-    <meta name="description" content="Planes de DNI Growth: Free, Starter 49 €, Growth 129 € con 7 días de prueba, Pro 249 € y Agency 449 € al mes, sin IVA. Anual con 2 meses gratis. Garantía de 90 días medible." />
+    <meta name="description" content="Planes de DNI Growth: Free, Starter 49 €, Growth 129 € con 7 días de prueba, Pro 249 € y Agency 449 € al mes sin IVA. Anual con un 16 % menos y garantía de 90 días." />
     <link rel="canonical" href="__SITE_URL__/precios" />
     <meta name="theme-color" content="#0b0b0c" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
@@ -24,6 +24,7 @@
     <link rel="stylesheet" href="/src/landing/landing.css" />
     <link rel="stylesheet" href="/src/landing/legal.css" />
     <link rel="stylesheet" href="/src/landing/pricing.css" />
+    <link rel="stylesheet" href="/src/landing/inside.css" />
     <!--PRICING:JSONLD-->
   </head>
   <body>
@@ -38,11 +39,13 @@
       <input class="pp-radio" type="radio" name="periodo" id="periodo-ano" />
       <div class="pp-switch" role="group" aria-label="Periodo de facturación">
         <label for="periodo-mes">Mensual</label>
-        <label for="periodo-ano">Anual · 2 meses gratis</label>
+        <label for="periodo-ano">Anual · ahorra un 16 %</label>
       </div>
       <div class="pp-grid">
         <!--PRICING:PLANS-->
       </div>
+
+      <!--DEMO:PLANS-->
 
       <h2 id="comparativa">Comparativa completa</h2>
       <p>Cada fila dice si funciona hoy de punta a punta (<strong>Disponible</strong>), si funciona con un límite que explicamos (<strong>Parcial</strong>) o si todavía la estamos construyendo (<strong>En desarrollo</strong>). No vendemos como hecho lo que no lo está.</p>
@@ -76,12 +79,15 @@
       <a href="/">Inicio</a>
       <a href="/precios" aria-current="page">Precios</a>
       <a href="/blog">Blog</a>
+      <a href="/herramientas">Herramientas gratuitas</a>
       <a href="/seguridad">Seguridad</a>
+      <a href="/estado">Estado del servicio</a>
       <a href="/legal/condiciones">Condiciones</a>
       <a href="/legal/garantia">Garantía</a>
       <a href="/legal/privacidad">Privacidad</a>
       <a href="/legal/aviso-legal">Aviso legal</a>
     </nav>
     <script type="module" src="/src/landing/pricing.ts"></script>
+    <script type="module" src="/src/landing/precios.ts"></script>
   </body>
 </html>

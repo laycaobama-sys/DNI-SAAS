@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { AlertTriangle, Archive, CheckCircle2, Download, FileText, Globe, PenLine, RotateCcw, Save, Send, ShieldCheck, Sparkles } from "lucide-react";
 import { api, ApiError, del, fmtDate, patch, post, timeAgo } from "../lib/api";
 import { useApi } from "../lib/hooks";
+import { WordPressCard } from "./wordpress";
+import { ExternalCmsCard } from "./external-cms";
 import { useAuth } from "../lib/auth";
 import { Badge, Button, Card, EmptyState, ErrorState, Notice, PageHeader, Select, Skeleton, Textarea, TextField, cx } from "../ui";
 
@@ -59,9 +61,10 @@ export function mdBlocks(md: string): Block[] {
   const cells = (row: string) =>
     row
       .trim()
+      .replace(/\\\|/g, "\u0001") // an escaped bar is text, not a column (no lookbehind: iPhones before iOS 16.4 cannot parse it)
       .replace(/^\||\|$/g, "")
-      .split(/(?<!\\)\|/)
-      .map((c) => c.trim().replace(/\\\|/g, "|"));
+      .split("|")
+      .map((c) => c.trim().replaceAll("\u0001", "|"));
   for (let i = 0; i < lines.length; ) {
     const line = lines[i]!;
     if (!line.trim()) {
@@ -120,6 +123,7 @@ export function mdBlocks(md: string): Block[] {
 function Inline({ text }: { text: string }) {
   const clean = text
     .replace(/\*\*|__/g, "")
+    .replace(/(^|[\s("«])\*([^*\s](?:[^*]*[^*\s])?)\*(?=$|[\s.,;:)!?"»])/g, "$1$2")
     .replace(/`([^`]+)`/g, "$1")
     .replace(/!?\[([^\]]*)\]\(([^)\s]+)\)/g, (_m, t: string, u: string) => (t ? `${t} (${u})` : u));
   return (
@@ -657,6 +661,8 @@ export function ContentDetailPage() {
               )}
             </Card>
           )}
+          <WordPressCard orgId={orgId} contentId={contentId} kind={it.kind} status={it.status} version={it.version} />
+          <ExternalCmsCard orgId={orgId} contentId={contentId} kind={it.kind} status={it.status} version={it.version} />
           <Card title="Exportar">
             <div className="flex gap-2">
               <a className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-full border border-line px-3 text-sm font-semibold hover:bg-surface-2" href={`/api/v1${base}/export?format=md`}>

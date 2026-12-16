@@ -18,7 +18,7 @@
 .pp p a { color: var(--ink); }
 .pp-status:empty { display: none; }
 .pp-status { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 14px; }
-.pp-radio { position: absolute; opacity: 0; pointer-events: none; }
+.pp-radio { position: absolute; left: 50%; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
 .pp-switch { display: inline-flex; gap: 4px; padding: 4px; margin: 24px 0; border: 1px solid var(--line); border-radius: 999px; }
 .pp-switch label { cursor: pointer; padding: 8px 16px; border-radius: 999px; color: var(--mute); font-size: 15px; }
 #periodo-mes:checked ~ .pp-switch label[for="periodo-mes"],

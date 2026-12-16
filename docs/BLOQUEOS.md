@@ -1,10 +1,14 @@
 # Bloqueos humanos — lo que solo puede hacer la titular
 
-Última revisión: 2026-11-24. Ordenados por urgencia. Mientras tanto, todo lo afectado sigue funcionando en modo prueba o con el aviso correspondiente; ninguna pantalla muestra como «disponible» algo que dependa de estos pasos.
+Última revisión: 2026-11-25. Ordenados por urgencia. Mientras tanto, todo lo afectado sigue funcionando en modo prueba o con el aviso correspondiente; ninguna pantalla muestra como «disponible» algo que dependa de estos pasos.
 
 Reglas que siguen vigentes: nadie más que tú escribe claves, contraseñas o códigos; las claves se guardan con `wrangler secret put` y nunca se pegan en un chat.
 
 ---
+
+## 0. HECHO · Clave de la app de Meta guardada (2026-11-25)
+
+Guardaste `META_APP_SECRET` con wrangler. Comprobado el mismo día: `/estado` → «Facebook e Instagram» en verde, «Meta acepta las credenciales de la app» (la comprobación se repite cada hora). La pantalla **Redes sociales** ya ofrece «Conectar con Facebook». Con tu cuenta (tienes un rol en la app) puedes conectar tus páginas y publicar. Para que **cualquier cliente** pueda conectar las suyas falta lo del apartado 5; hasta entonces `/precios` sigue diciendo «En desarrollo».
 
 ## 1. HECHO · Stripe en real con la cuenta «DNI Growth-IA» (2026-11-23)
 
@@ -18,19 +22,15 @@ No tienes que hacer nada más aquí. Comprobación cuando quieras: **Facturació
 
 Nota: tu organización «DNI GYM» tiene una suscripción Starter creada **en modo prueba** y ya cancelada (termina el 2026-12-18). Con la clave real, Stripe no enviará su aviso de fin; la plataforma la pasa sola a Free el 2026-12-20. No hay que hacer nada.
 
-## 2. URGENTE · Revisión legal antes del primer cobro real
+## 2. HECHO · Revisión legal (2026-11-25)
 
-Están redactadas, pero las debe revisar un abogado:
-- `/legal/condiciones` (contratación, renovación, cancelación, renuncia al desistimiento al empezar el servicio, aviso de 30 días antes de cambiar precios).
-- `/legal/garantia` (condiciones exactas de la garantía de 90 días).
-- Política de privacidad.
-
-El texto que acepta el cliente queda guardado con su versión (`termsVersion 2026-11-23`).
+La titular confirma que revisó con su abogado las condiciones, la garantía, la privacidad (también los apartados nuevos de la guía y del informe mensual), el contrato de encargo del tratamiento y `/subencargados`. Se han quitado de la web los avisos de «pendiente de revisión por un abogado». Si el abogado pide cambios de redacción, se aplican sobre los textos actuales.
 
 ## 3. IMPORTANTE · IVA y facturas (decisión con tu gestor)
 
-- **Hoy:** tu cuenta real tiene **Stripe Tax activo** y la plataforma lo detectó al sincronizar (2026-11-23): Stripe calcula el IVA según el país del cliente. Tiene coste (~0,5 % por cobro, sin cuota fija).
-- **Si tu gestor prefiere el IVA español del 21 % fijo** (suficiente para clientes en España): desactiva Stripe Tax en *Configuración → Impuestos* y después pulsa **Sincronizar** en *Facturación → Stripe · administración*; la plataforma crea el tipo fijo del 21 % y lo usa en los pagos nuevos.
+- **Hoy (corregido el 2026-12-16):** se aplica el **21 % fijo** de IVA español en **todos** los pagos, también a clientes de fuera de España o de Canarias, Ceuta y Melilla. Si te compra alguien a quien no le corresponde, devuélvele el IVA desde Stripe y consúltalo con tu gestor. Stripe Tax está activo en tu cuenta, pero sin ningún país dado de alta, y así calculaba un **0 %** de IVA. No se llegó a cobrar a nadie sin IVA: no hay ninguna suscripción.
+- **DNI Directos** usa la misma cuenta. Sus precios llevan el IVA incluido; pregunta a tu gestor si también depende de ese registro. No lo hemos tocado.
+- **Si quieres vender a otros países de la UE:** da de alta España (y los demás) en *Stripe → Impuestos → Registros*. La plataforma lo detecta sola en una hora y pasa a calcular el IVA por país (~0,5 % por cobro).
 - Añade tu NIF en *Configuración → Facturas → Identificadores fiscales* para que aparezca en las facturas.
 - Pregunta a tu gestor por VERI*FACTU.
 
@@ -50,7 +50,7 @@ Comprobado en Google Cloud (*Google Auth Platform → Centro de verificación*) 
 
 Mientras tanto la conexión ya funciona: las sincronizaciones diarias de Search Console y Analytics se completan (11 y 7 en los últimos 7 días). Cada cliente nuevo ve el aviso «app no verificada» hasta que Google termine. La garantía de 90 días necesita Search Console conectado.
 
-## 5. EN CURSO · Meta: app publicada; falta proveedor de tecnología y verificar la empresa
+## 5. EN CURSO · Meta: app publicada; para abrir Facebook e Instagram a todos los clientes
 
 Hecho el 2026-11-24:
 - **La cuenta de desarrollador ya no pide confirmación** (la revisión de la app abre sin el aviso de «actividad inusual»).
@@ -61,7 +61,11 @@ Pendiente:
 2. Verificación de la empresa en Meta Business (documentos oficiales del negocio).
 3. Revisión de la app con los vídeos de cada permiso ([GUIA_APROBACIONES_GOOGLE_META.md](GUIA_APROBACIONES_GOOGLE_META.md)).
 
-Hasta entonces, la publicación directa en Instagram y Facebook y los anuncios de Meta aparecen como «requiere aprobación externa» y no se venden como disponibles. No toques la «Clave secreta de la aplicación» en ningún chat.
+4. En la revisión de la app, pide **acceso avanzado** para `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `instagram_basic`, `instagram_content_publish` y `business_management`, con un vídeo por permiso. El vídeo muestra conectar desde dnigrowth.com, elegir la página, escribir, aprobar y ver la publicación.
+
+Hecho el 2026-11-25: los permisos están «listos para las pruebas» y las URL de inicio de sesión, retirada de permisos y borrado de datos están guardadas. El panel de Meta no dejó crear una «configuración» de inicio de sesión para empresas (la página no carga); la app usa la lista de permisos, que funciona igual.
+
+Hasta entonces, la publicación en Instagram y Facebook aparece en `/precios` como «En desarrollo» y en el módulo como Parcial, y los anuncios de Meta como «requiere aprobación externa». No se venden como disponibles. No toques la «Clave secreta de la aplicación» en ningún chat.
 
 ## 5 bis. Aviso · Cuenta antigua de Stripe
 
@@ -78,18 +82,41 @@ La cuenta antigua de Stripe (`acct_1Ucxx…`, la que no usa DNI Growth) tiene pe
 | Google OAuth (Search Console y Analytics) | ✅ guardada | 0 € | — |
 | Cifrado de datos y sal de IP | ✅ guardadas | 0 € | — |
 | Cloudflare Turnstile y PageSpeed Insights | no hacen falta hoy | 0 € | El código actual no las usa; se pedirán solo cuando una función las necesite. |
-| Anthropic, OpenAI, Perplexity | ❌ no compradas | de pago | Tu presupuesto es 0 €. El seguimiento de ChatGPT, Claude y Perplexity no se vende como disponible. |
+| **Anthropic (Claude Sonnet, IA principal)** | ⏳ **falta tu clave** | de pago, con tope de 0,50 USD al día y 10 USD al mes | El código ya está. Pasos en «6 bis». Mientras tanto responde la IA gratuita. |
+| OpenAI, Perplexity | ❌ no compradas | de pago | El seguimiento de ChatGPT y Perplexity no se vende como disponible. |
 | DataForSEO u otro de volumen de búsqueda | ❌ no comprado | de pago | Sin volumen de búsqueda licenciado no se muestran volúmenes. |
 | Google Ads (developer token) | ❌ sin solicitar | 0 € (requiere aprobación de Google) | Requiere una cuenta de administrador de Google Ads y la aprobación del token. |
+
+## 6 bis. Activar Claude Sonnet como IA principal (5 minutos)
+
+Tu plan de claude.ai y la API se pagan aparte. Los planes Max, Ultra y Team incluyen créditos mensuales de API que se reclaman en claude.ai → Configuración → Facturación. Los planes Free, Pro y Enterprise no. Míralo antes de comprar nada.
+
+1. Entra en https://platform.claude.com con tu cuenta. Comprueba en **Billing** que hay créditos.
+2. Crea una clave en https://platform.claude.com/keys/api-keys y cópiala. No la pegues en ningún chat.
+3. En la carpeta `DNI SAAS\apps\api`, ejecuta `npx.cmd wrangler secret put ANTHROPIC_API_KEY` y pégala cuando la pida. No se ve al escribirla.
+
+No hay que publicar nada más: desde ese momento Claude responde primero. Para pararlo, borra la clave o pon `CLAUDE_DAILY_BUDGET_USD` a `0`.
 
 ## 7. Vincular tu cuenta al Control Center (TOTP)
 
 Pasos en [PENDIENTES_TITULAR.md §0](PENDIENTES_TITULAR.md). Ejecutas `node scripts/platform-claim.mjs` y pegas tú el código. Nunca en un chat.
 
+## 7 bis. Notas de la Entrega 2 (25 nov)
+
+1. **IA en nivel gratuito (decisión tuya del 25 nov):** seguimos con proveedores gratuitos hasta que entren pagos. Riesgo: las condiciones de la API gratuita de Gemini no permiten usarla para servir a usuarios del Espacio Económico Europeo, y Google puede usar lo enviado para mejorar sus productos. Cuando haya ingresos, activa la facturación del proyecto de Google Cloud con un presupuesto y una alerta de 30 €/mes. El código ya tiene techos de gasto.
+2. **Abogado:** HECHO (la titular lo revisó con su abogado el 25 nov).
+3. **Google Auth Platform: `composio.dev`:** cuando termine la verificación, mira en *Clientes → URI de redirección autorizadas* si algún cliente OAuth redirige a composio.dev. Si DNI Growth no lo usa, quítalo. No lo toques mientras la verificación siga abierta.
+4. **Blog (HECHO, 16 dic):** las 10 guías están publicadas en https://dnigrowth.com/blog, con sus fuentes oficiales enlazadas. Para retirar una: organización «DNI Growth» → **Contenido** → abre la guía → «Retirar del blog». Copia de los textos en `docs/blog-borradores/articulos.json`.
+5. **Domicilio profesional o sociedad:** decide con tu gestor si quieres evitar que tu domicilio particular aparezca en el aviso legal y en las facturas.
+6. **IVA (HECHO, 16 dic):** se cobra el 21 % en cada plan (§3). Siguen como estaban el TOTP del Control Center, el NIF en Stripe y VERI*FACTU.
+7. **Abogado, también la guía (HECHO):** la política de privacidad tiene un apartado nuevo para la guía «Cómo aparecer en ChatGPT» (doble confirmación, email borrado al confirmar salvo que acepten novedades, borrado a los 7 días si no confirman). Inclúyelo en la revisión.
+8. **Correo de prueba de la guía:** se probó el registro con soporte@dnigrowth.com. Si no confirmas ese correo, el registro se borra solo a los 7 días. No hay que hacer nada.
+9. **Comparativa con BabyLoveGrowth:** los datos están comprobados el 25 nov 2026 con enlace a su fuente. Revísalos cada 2–3 meses o si nos escriben una corrección (la página da soporte@dnigrowth.com para eso).
+
 ## 8. Más adelante
 
-- Shopify Partners y directorio de WordPress (publicación automática): requieren sus revisiones.
+- Shopify (app pública en su tienda de apps) y el directorio de plugins de WordPress: requieren sus revisiones. La publicación en WordPress **ya funciona** sin el directorio, con una contraseña de aplicación, y el plugin «DNI Growth Connector» se descarga desde dnigrowth.com y se sube a mano.
 - Perfiles en G2, Capterra y Trustpilot.
-- Vídeo demo de 90 s.
+- Vídeo demo: HECHO. Hay un vídeo real por plan en la portada y en `/precios`. Pendiente, si quieres, una versión con voz.
 - Primeros clientes beta para casos verificados (nunca testimonios inventados).
 - Forma jurídica definitiva y datos fiscales en el aviso legal y en las facturas.

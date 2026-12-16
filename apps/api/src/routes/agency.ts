@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { BrandingInput, CreateOrgInput, GEO_PROMPT_LIMITS, LANDING_LIMITS, planIncludes } from "@dni/core";
 import type { AppEnv } from "../env";
 import { auditStmt } from "../lib/audit";
-import { analysesThisMonth, creditBalance, getPlan, grantStmt, orgPlan } from "../lib/billing";
+import { analysesThisMonth, clientOrgLimits, creditBalance, getPlan, grantStmt, orgPlan } from "../lib/billing";
 import { ApiError, forbidden, parseBody } from "../lib/http";
 import { rateLimit } from "../lib/ratelimit";
 import { monthKey, nowIso, slugify, uuid } from "../lib/util";
@@ -75,7 +75,7 @@ agency.get("/agency/clients", requireScope("org:read"), async (c) => {
     usage: { used: ctx.used, limit: ctx.limit },
     isClient: ctx.isClient,
     note: "Cada cliente es una organización aislada con sus propios datos. Invita a tu cliente con el rol «Cliente (solo lectura)» desde Equipo dentro de su organización.",
-    blocked: [{ key: "custom_domain", label: "Dominio propio para el portal de clientes", reason: "Requiere Cloudflare for SaaS (posible coste). Desactivado hasta que lo autorices." }],
+    blocked: [{ key: "custom_domain", label: "Dominio propio para el portal de clientes", reason: "Todavía no está disponible. Tus clientes entran en dnigrowth.com y ven tu nombre, tu logo y tu color." }],
   });
 });
 
@@ -91,7 +91,7 @@ agency.post("/agency/clients", requireScope("org:update"), async (c) => {
   const id = uuid();
   const slug = `${slugify(name)}-${id.slice(0, 6)}`;
   const free = await getPlan(db, "free");
-  const inherited = ctx.plan;
+  const inherited = clientOrgLimits(ctx.plan);
   await db.batch([
     db.prepare("INSERT INTO organizations (id, name, slug, created_by, agency_org_id) VALUES (?, ?, ?, ?, ?)").bind(id, name, slug, user.id, t.orgId),
     db.prepare("INSERT INTO memberships (id, organization_id, user_id, role) VALUES (?, ?, ?, 'owner')").bind(uuid(), id, user.id),
@@ -106,11 +106,13 @@ agency.post("/agency/clients", requireScope("org:update"), async (c) => {
 // ── White label ─────────────────────────────────────────────────────────────────────────────────
 type BrandingRow = { display_name: string | null; logo_url: string | null; accent: string | null; report_footer: string | null; support_email: string | null; updated_at: string };
 
-async function effectiveBranding(db: D1Database, orgId: string) {
+export async function effectiveBranding(db: D1Database, orgId: string) {
   // A client org shows its agency's white label unless it has its own.
   const org = await db.prepare("SELECT agency_org_id FROM organizations WHERE id = ?").bind(orgId).first<{ agency_org_id: string | null }>();
-  const own = await db.prepare("SELECT display_name, logo_url, accent, report_footer, support_email, updated_at FROM org_branding WHERE organization_id = ?").bind(orgId).first<BrandingRow>();
-  const parent = org?.agency_org_id ? await db.prepare("SELECT display_name, logo_url, accent, report_footer, support_email, updated_at FROM org_branding WHERE organization_id = ?").bind(org.agency_org_id).first<BrandingRow>() : null;
+  // White label belongs to the Agency plan: after a downgrade it is kept but not applied.
+  const applies = async (id: string) => planIncludes((await orgPlan(db, id)).code, "agency");
+  const own = (await applies(orgId)) ? await db.prepare("SELECT display_name, logo_url, accent, report_footer, support_email, updated_at FROM org_branding WHERE organization_id = ?").bind(orgId).first<BrandingRow>() : null;
+  const parent = org?.agency_org_id && (await applies(org.agency_org_id)) ? await db.prepare("SELECT display_name, logo_url, accent, report_footer, support_email, updated_at FROM org_branding WHERE organization_id = ?").bind(org.agency_org_id).first<BrandingRow>() : null;
   const b = own ?? parent;
   return { own: !!own, inherited: !own && !!parent, displayName: b?.display_name ?? null, logoUrl: b?.logo_url ?? null, accent: b?.accent ?? null, reportFooter: b?.report_footer ?? null, supportEmail: b?.support_email ?? null };
 }

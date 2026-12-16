@@ -7,10 +7,11 @@ import { useApi } from "../lib/hooks";
 import { MODULES } from "../shell";
 import { AI_DAILY_REQUESTS, AI_IMAGES_DAILY, AI_USER_DAILY_REQUESTS, PLAN_PITCH, planIncludes } from "@dni/core/plan-access";
 import { UsageMeters, useUsage } from "../usage";
-import { PlanModulesTable } from "../planaccess";
+import { PlanModulesTable, usePlanAccess } from "../planaccess";
 import { Entitlements } from "./agency";
 import { Badge, Button, Card, EmptyState, ErrorState, Input, Notice, PageHeader, Select, Spinner, TextField } from "../ui";
 import { clearWantedPlan, GuaranteeCard, PlanPicker, SubscriptionPanel } from "./billing";
+import { WordPressPluginPanel } from "./wordpress";
 
 export const ROLE_LABELS: Record<string, string> = {
   owner: "Propietario",
@@ -83,7 +84,7 @@ export function TeamPage() {
         {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
         <ErrorState error={err} />
       </div>
-      <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <Card title="Miembros">
           <ErrorState error={error} onRetry={reload} />
           {loading && !data ? (
@@ -311,7 +312,7 @@ export function StripeAdminPanel({ onSynced }: { onSynced: () => void }) {
         </div>
         <div>
           <dt className="text-mute">IVA</dt>
-          <dd>{!data.tax ? "—" : data.tax.mode === "automatic" ? "Stripe Tax (automático)" : data.tax.taxRateId ? "IVA España 21 % (tipo manual)" : "Pendiente de sincronizar"}</dd>
+          <dd>{!data.tax ? "—" : data.tax.mode === "automatic" ? "Stripe Tax (automático)" : data.tax.taxRateId ? "IVA España 21 % (tipo fijo en todos los pagos)" : "Pendiente de sincronizar"}</dd>
         </div>
         <div className="sm:col-span-2">
           <dt className="text-mute">Sincronización automática</dt>
@@ -338,53 +339,8 @@ export function StripeAdminPanel({ onSynced }: { onSynced: () => void }) {
       <Button className="mt-4" onClick={sync} loading={busy} disabled={!data.secretKeyPresent}>
         Sincronizar productos, precios y portal
       </Button>
-      {data.secretKeyPresent && <ForeignProducts />}
+      <p className="mt-4 border-t border-line pt-4 text-xs text-mute">Esta herramienta solo crea y actualiza los planes de DNI Growth. Los productos de tus otros proyectos en la misma cuenta de Stripe no se tocan.</p>
     </Card>
-  );
-}
-
-/** Products in the Stripe account that DNI Growth does not manage: preview, then archive (reversible in Stripe). */
-function ForeignProducts() {
-  const { data, reload } = useApi<{ items: Array<{ id: string; name: string; created: number }> }>("/admin/billing/stripe/foreign-products");
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<ApiError | null>(null);
-  const [done, setDone] = useState<number | null>(null);
-  if (!data) return null;
-  const archive = async () => {
-    setErr(null);
-    setBusy(true);
-    try {
-      const r = await post<{ archived: string[] }>("/admin/billing/stripe/archive-products", { ids: data.items.map((i) => i.id).slice(0, 50) });
-      setDone(r.archived.length);
-      reload();
-    } catch (e) {
-      setErr(e as ApiError);
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <div className="mt-4 border-t border-line pt-4 text-sm">
-      <p className="font-medium">Productos antiguos en la cuenta de Stripe</p>
-      {data.items.length === 0 ? (
-        <p className="text-mute">{done ? `${done} producto(s) archivado(s). ` : ""}No hay productos activos ajenos a DNI Growth.</p>
-      ) : (
-        <>
-          <ul className="mt-1 list-disc pl-5 text-mute">
-            {data.items.slice(0, 20).map((i) => (
-              <li key={i.id}>
-                {i.name} <span className="font-mono text-xs">{i.id}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-1 text-xs text-mute">Se archivan (no se borran): dejan de venderse y se pueden reactivar en Stripe. Las suscripciones existentes no se tocan.</p>
-          <Button className="mt-2" variant="danger" loading={busy} onClick={archive}>
-            Archivar {data.items.length} producto(s)
-          </Button>
-        </>
-      )}
-      <ErrorState error={err} />
-    </div>
   );
 }
 
@@ -527,15 +483,15 @@ export function BillingPage() {
               <ul className="mt-3 flex-1 space-y-1 text-xs text-mute">
                 <li>{l.analysesPerMonth} auditorías/mes</li>
                 <li>{l.pagesPerCrawl} páginas por auditoría</li>
-                {l.articlesPerMonth !== undefined && <li>{l.articlesPerMonth} borradores de artículo con IA/mes</li>}
+                {l.articlesPerMonth !== undefined && <li>{l.articlesPerMonth} {l.articlesPerMonth === 1 ? "borrador" : "borradores"} de artículo con IA/mes</li>}
                 <li>{l.monthlyCredits} créditos/mes</li>
                 <li>
-                  {l.brands} web(s) · {l.seats >= 1000 ? "usuarios ilimitados" : `${l.seats} usuario(s)`}
+                  {l.brands} {l.brands === 1 ? "web" : "webs"} · {l.seats >= 1000 ? "usuarios ilimitados" : `${l.seats} ${l.seats === 1 ? "usuario" : "usuarios"}`}
                 </li>
                 {l.landingPages !== undefined && planIncludes(p.code, "landings") && <li>{l.landingPages} landings · {l.leadForms ?? 1} formularios</li>}
                 {l.automationRules !== undefined && planIncludes(p.code, "automations") && <li>{l.automationRules} reglas de automatización</li>}
                 {l.videoProjects !== undefined && planIncludes(p.code, "video") && <li>{l.videoProjects} proyectos de vídeo</li>}
-                {l.trackedPrompts !== undefined && planIncludes(p.code, "ai-visibility") && <li>{l.trackedPrompts} preguntas GEO</li>}
+                {l.trackedPrompts !== undefined && planIncludes(p.code, "ai-visibility") && <li>{l.trackedPrompts} seguimientos en IA (pregunta × motor)</li>}
                 {l.clientOrgs && planIncludes(p.code, "agency") ? <li>{l.clientOrgs} clientes (agencia) y marca blanca</li> : null}
                 <li>{AI_DAILY_REQUESTS[p.code as keyof typeof AI_DAILY_REQUESTS] ?? 10} consultas de IA al día ({AI_USER_DAILY_REQUESTS[p.code as keyof typeof AI_USER_DAILY_REQUESTS] ?? 10} por persona)</li>
                 {(AI_IMAGES_DAILY[p.code as keyof typeof AI_IMAGES_DAILY] ?? 0) > 0 && <li>{AI_IMAGES_DAILY[p.code as keyof typeof AI_IMAGES_DAILY]} imágenes con IA al día</li>}
@@ -549,7 +505,7 @@ export function BillingPage() {
 
       <section className="mb-6" aria-labelledby="plan-modules-title">
         <h2 id="plan-modules-title" className="mb-1 font-serif text-2xl">Qué módulos incluye cada plan</h2>
-        <p className="mb-3 text-sm text-mute">Los módulos fuera de tu plan aparecen con candado en el menú, en «Disponible en otros planes». Tus datos se conservan si cambias de plan.</p>
+        <p className="mb-3 text-sm text-mute">En el menú solo ves lo que incluye tu plan. Tus datos se conservan si cambias de plan.</p>
         <PlanModulesTable current={data.plan.code} />
       </section>
 
@@ -616,8 +572,22 @@ const PROVIDER_STATUS: Record<string, { label: string; tone: "ok" | "warn" | "ne
   blocked_external_approval: { label: "Requiere aprobación externa", tone: "danger" },
 };
 
+/** Providers that only serve a module of some plans: they are listed when this organisation has that module. */
+const PROVIDER_MODULE: Record<string, string> = {
+  ga4: "analytics",
+  keywords: "keywords",
+  wordpress: "cms",
+  ghost: "cms",
+  cms_webhook: "cms",
+  meta_social: "social",
+  geo_monitor: "ai-visibility",
+  meta_ads: "ads",
+  google_ads: "ads",
+};
+
 export function IntegrationsPage() {
   const { orgId } = useParams();
+  const access = usePlanAccess(orgId);
   const { data, error, loading, reload } = useApi<any>(`/orgs/${orgId}/integrations`);
   return (
     <>
@@ -627,7 +597,7 @@ export function IntegrationsPage() {
         <Spinner />
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {data?.items.map((p: any) => (
+          {data?.items.filter((p: any) => !PROVIDER_MODULE[p.key] || access.bypass || access.includes(PROVIDER_MODULE[p.key]!)).map((p: any) => (
             <div key={p.key} className="rounded-2xl border border-line bg-surface p-5">
               <div className="flex items-start justify-between gap-2">
                 <div>
@@ -643,12 +613,20 @@ export function IntegrationsPage() {
           ))}
         </div>
       )}
+      {orgId && (
+        <div className="mt-6">
+          <WordPressPluginPanel orgId={orgId} />
+        </div>
+      )}
     </>
   );
 }
 
 const ACTION_LABEL: Record<string, string> = {
   "billing.terms_accepted": "Condiciones de contratación aceptadas",
+  "cms.wordpress_fix": "Corrección aplicada en WordPress",
+  "cms.wordpress_fix_revert": "Corrección deshecha en WordPress",
+  "cms.wordpress_llms": "llms.txt actualizado en WordPress",
   "billing.paused": "Suscripción pausada",
   "billing.resumed": "Suscripción reanudada",
   "billing.cancel_flow": "Cancelación o alternativa elegida",

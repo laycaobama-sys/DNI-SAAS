@@ -15,6 +15,7 @@ import {
   type PageType,
   type PlanTaskDraft,
 } from "@dni/core";
+import { effectiveBranding } from "./agency";
 import type { AppEnv } from "../env";
 import { auditStmt } from "../lib/audit";
 import { ApiError, assertUuid, notFound, parseBody } from "../lib/http";
@@ -122,6 +123,7 @@ insights.get("/crawls/:crawlId/export", requireScope("audit_results:read"), asyn
   const t = c.get("tenant");
   const v = await crawlView(c.env.DB, t.orgId, assertUuid(c.req.param("crawlId"), "Auditoría"));
   const k = v.crawl as Record<string, unknown> & { origin: string; opportunities: StoredOpportunity[] };
+  const look = await effectiveBranding(c.env.DB, t.orgId);
   const md = auditReportMarkdown({
     origin: k.origin,
     crawlId: String(k["id"]),
@@ -134,6 +136,8 @@ insights.get("/crawls/:crawlId/export", requireScope("audit_results:read"), asyn
     opportunities: k.opportunities,
     issuesCount: v.issues.length,
     limitations: METHODOLOGY.limitations,
+    issuer: look.displayName,
+    footer: look.reportFooter,
   });
   const format = c.req.query("format") === "html" ? "html" : "md";
   const host = new URL(k.origin).hostname;

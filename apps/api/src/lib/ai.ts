@@ -31,13 +31,15 @@ import {
   releaseQuota,
   reserveQuota,
 } from "./openrouter";
+import { callClaude, ClaudeCallError, claudeDailyCap, claudeEffort, claudeMaxTokens, claudeModel, claudeMonthlyCap, claudeReady, claudeSpend, claudeWorstCaseUsd, reserveClaude, settleClaude } from "./claude";
 import { AI_LIMIT_CODE, aiGlobalHalt, AiQuotaError, releaseAi, reserveAi } from "./quotas";
 import { ApiError } from "./http";
 import { log, nowIso, uuid } from "./util";
 
 /**
  * Single AI service for every text/image feature (advisor, content, editorial review, images).
- * 100 % free providers, each with its own cap; see generateText() for the order.
+ * Claude first when its key exists (paid, with reserved daily and monthly caps: lib/claude.ts), then free
+ * providers, each with its own cap; see generateText() for the order.
  * Every attempt is written to ai_invocations (model, status, latency, tokens, cost state; never prompts).
  */
 
@@ -221,7 +223,7 @@ export interface GenerateOptions {
   /** Reuse an identical answer from the last 24 h (default true). Never used for sensitive data. */
   cache?: boolean;
   /** Diagnostics only (platform admin «probar conexión»): call just this provider, no cache, no fallback. */
-  onlyProvider?: "workers_ai" | "groq" | "gemini";
+  onlyProvider?: "claude" | "workers_ai" | "groq" | "gemini";
 }
 
 /** Picks the OpenRouter candidates for this request according to the organisation's strategy. */
@@ -304,10 +306,11 @@ export const geminiTextModel = (env: Env) => (env.GEMINI_TEXT_MODEL && /^gemini-
 // ── Text ─────────────────────────────────────────────────────────────────────────────────────
 /**
  * Single AI text service. Order:
- *   automatic_free (default): Workers AI → Groq (if GROQ_API_KEY) → Gemini (if GEMINI_API_KEY) → OpenRouter free
+ *   automatic_free (default): Claude (if ANTHROPIC_API_KEY, inside its caps) → Workers AI → Groq (if GROQ_API_KEY) → Gemini (if GEMINI_API_KEY) → OpenRouter free
  *   manual_free / openrouter_free_router: the chosen OpenRouter free model first, then the same chain
  *   cloudflare_only: Workers AI only
- * Sensitive data (DNI, IBAN, passwords…) only ever goes to Workers AI. Every provider is free and capped.
+ * Sensitive data (DNI, IBAN, passwords…) only ever goes to Workers AI. Privacy mode also skips Claude and Gemini.
+ * Every provider is capped; only Claude costs money.
  */
 export async function generateText(env: Env, deps: Deps, messages: ChatMessage[], options: GenerateOptions | number = {}): Promise<TextResult> {
   const o: GenerateOptions = typeof options === "number" ? { maxTokens: options } : options;
@@ -396,6 +399,36 @@ export async function generateText(env: Env, deps: Deps, messages: ChatMessage[]
       }
     }
     return null;
+  };
+
+  // Claude (Anthropic, paid: worst case reserved before the call, real cost settled after it)
+  const claude = async (): Promise<TextResult | null> => {
+    if (!claudeReady(env) || prefs.privacyFirst) return null;
+    const m = claudeModel(env);
+    const effort = claudeEffort(env, task);
+    const budgetTokens = claudeMaxTokens(maxTokens, effort);
+    const reservedUsd = claudeWorstCaseUsd(env, messages, budgetTokens);
+    const freePlan = base.orgId ? (await env.DB.prepare("SELECT plan_code FROM organizations WHERE id = ?").bind(base.orgId).first<{ plan_code: string }>())?.plan_code === "free" : false;
+    const day = await reserveClaude(env, reservedUsd, freePlan);
+    if (!day) {
+      attempts.push("claude:tope_de_gasto");
+      await logInvocation(env, { ...base, provider: "claude", model: m.model, status: "skipped", errorCode: "budget_cap", costState: "zero_confirmed", isFallback: isFallback() });
+      return null;
+    }
+    const started = Date.now();
+    try {
+      const r = await callClaude(env, deps, messages, { maxTokens: budgetTokens, effort, reservedUsd });
+      await settleClaude(env, day, reservedUsd, r.costUsd, false);
+      await logInvocation(env, { ...base, provider: "claude", model: m.model, servedModel: r.servedModel, status: "ok", latencyMs: Date.now() - started, inputTokens: r.inputTokens, outputTokens: r.outputTokens, estimatedCostUsd: r.costUsd, costState: "billed", isFallback: isFallback() });
+      return done({ text: r.text, provider: "claude", model: m.model, servedModel: r.servedModel, inputTokens: r.inputTokens, outputTokens: r.outputTokens, costUsd: r.costUsd });
+    } catch (e) {
+      const err = e instanceof ClaudeCallError ? e : new ClaudeCallError("claude_error", reservedUsd);
+      attempts.push(`claude:${err.code}`);
+      log("warn", "ai.model_failed", { provider: "claude", model: m.model, error: err.code });
+      await settleClaude(env, day, reservedUsd, err.costUsd, true);
+      await logInvocation(env, { ...base, provider: "claude", model: m.model, status: "failed", errorCode: err.code, latencyMs: Date.now() - started, estimatedCostUsd: err.costUsd, costState: err.costUsd ? "estimated" : "zero_confirmed", isFallback: isFallback() });
+      return null;
+    }
   };
 
   // Workers AI (Cloudflare; capped by AI_DAILY_BUDGET_USD so usage stays inside the 10,000 free Neurons/day)
@@ -513,9 +546,10 @@ export async function generateText(env: Env, deps: Deps, messages: ChatMessage[]
   };
 
   if (o.onlyProvider) {
-    const step = { workers_ai: workersAi, groq, gemini }[o.onlyProvider];
+    const step = { claude, workers_ai: workersAi, groq, gemini }[o.onlyProvider];
     const r = o.onlyProvider === "workers_ai" || thirdPartyAllowed ? await step() : null;
     if (r) return r;
+    if (o.onlyProvider === "claude" && !env.ANTHROPIC_API_KEY) attempts.push("claude:sin_clave");
     if (o.onlyProvider === "groq" && !env.GROQ_API_KEY) attempts.push("groq:sin_clave");
     if (o.onlyProvider === "gemini" && !env.GEMINI_API_KEY) attempts.push("gemini:sin_clave");
     throw new AiUnavailableError(attempts, false, dailyQuota);
@@ -529,6 +563,7 @@ export async function generateText(env: Env, deps: Deps, messages: ChatMessage[]
     }
     const chain: Array<() => Promise<TextResult | null>> = [workersAi];
     if (prefs.strategy !== "cloudflare_only" && thirdPartyAllowed) {
+      chain.unshift(claude);
       chain.push(groq, gemini);
       if (!openRouterFirst) chain.push(openRouter);
     }
@@ -606,7 +641,15 @@ async function generateImageInner(env: Env, prompt: string, estimate: number, ba
 export async function aiStatus(env: Env) {
   const spent = await spentToday(env, "workers_ai");
   const or = await openRouterAvailability(env);
+  const paid = await claudeSpend(env);
   return {
+    claude: claudeReady(env),
+    claudeModel: claudeModel(env).model,
+    claudeEffort: claudeEffort(env, "advisor_chat"),
+    claudeTodayUsd: Math.round(paid.today * 10000) / 10000,
+    claudeMonthUsd: Math.round(paid.month * 10000) / 10000,
+    claudeDailyCapUsd: claudeDailyCap(env),
+    claudeMonthlyCapUsd: claudeMonthlyCap(env),
     workersAi: !!env.AI,
     workersAiModel: workersAiTextModels(env)[0]!.model,
     openRouter: !!env.OPENROUTER_API_KEY,
@@ -616,7 +659,7 @@ export async function aiStatus(env: Env) {
     groqModel: groqTextModel(env),
     gemini: !!env.GEMINI_API_KEY,
     geminiModel: geminiTextModel(env),
-    order: ["workers_ai", ...(env.GROQ_API_KEY ? ["groq"] : []), ...(env.GEMINI_API_KEY ? ["gemini"] : []), ...(env.OPENROUTER_API_KEY ? ["openrouter"] : [])],
+    order: [...(claudeReady(env) ? ["claude"] : []), "workers_ai", ...(env.GROQ_API_KEY ? ["groq"] : []), ...(env.GEMINI_API_KEY ? ["gemini"] : []), ...(env.OPENROUTER_API_KEY ? ["openrouter"] : [])],
     neuronsToday: usdToNeurons(spent),
     neuronsDailyCap: usdToNeurons(budget(env)),
     neuronsFreePerDay: WORKERS_AI_FREE_NEURONS_PER_DAY,

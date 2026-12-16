@@ -224,6 +224,14 @@ describe("advisor grounded in the audit (B9)", () => {
     expect(system).not.toMatch(/requiere aprobación humana en DNI Growth; recuérdalo/);
   });
 
+  it("points to the Google screens of the app without sending any Google figure, and never names Analytics outside the plan", () => {
+    const data = (google: AdvisorContext["google"]) => buildAdvisorMessages({ ...ctx, google }, [], "¿Cuántos clics tengo?")[1]!.content;
+    expect(data({ searchConsole: true, analytics: false })).toMatch(/Search Console: conectado[\s\S]*Google Analytics: sin conectar/);
+    expect(data({ searchConsole: false, analytics: null })).toContain("Search Console: sin conectar");
+    expect(data({ searchConsole: false, analytics: null })).not.toContain("Analytics");
+    expect(buildAdvisorMessages(ctx, [], "x")[0]!.content).toMatch(/no se te envían, por privacidad/);
+  });
+
   it("flags uncited advice, invented URLs, restricted rich-result promises and false JSON-LD claims", () => {
     const bad = validateAdvisorAnswer("Te recomiendo implementar JSON-LD porque tu web no tiene datos estructurados; así conseguirás estrellas en Google. Revisa https://norte.es/servicios.", ctx);
     expect(bad.ok).toBe(false);

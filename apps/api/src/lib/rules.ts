@@ -6,12 +6,14 @@ import {
   encryptJson,
   LEAD_STAGE_LABEL,
   matchesConditions,
+  planIncludes,
   signWebhook,
   validatePublicUrl,
   type AutomationSubject,
 } from "@dni/core";
 import { z } from "zod";
 import type { Deps, Env } from "../env";
+import { orgPlan } from "./billing";
 import { emailHtml, encKey, sendMail } from "./mail";
 import { log, nowIso, parseJson, uuid } from "./util";
 
@@ -157,6 +159,8 @@ export async function runRules(env: Env, input: { orgId: string; trigger: Trigge
       .bind(input.orgId, input.trigger)
       .all<RuleRow>();
     if (!results.length) return;
+    // Rules written on a higher plan are kept after a downgrade, but they rest until the plan includes them again.
+    if (!planIncludes((await orgPlan(env.DB, input.orgId)).code, "automations")) return;
     const lead = await loadLead(env, input.orgId, input.leadId);
     if (!lead) return;
     for (const rule of results) {

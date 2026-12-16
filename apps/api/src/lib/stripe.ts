@@ -11,7 +11,7 @@
 import { decryptJson, encryptJson, RETENTION_DISCOUNT } from "@dni/core";
 import { auditStmt } from "./audit";
 import type { Deps, Env } from "../env";
-import { log, nowIso } from "./util";
+import { log, nowIso, uuid } from "./util";
 
 export type StripeMode = "test" | "live" | null;
 export const STRIPE_API_VERSION = "2025-03-31.basil";
@@ -42,6 +42,8 @@ export class StripeApiError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
+    /** Name of the field Stripe rejected (never its value). */
+    readonly param?: string,
   ) {
     super(`stripe_${status}_${code}`);
   }
@@ -79,7 +81,7 @@ export async function stripeApi<T>(env: Env, deps: Deps, method: "GET" | "POST" 
     // The parameter name (never its value) says which field Stripe rejected.
     const param = (json.error?.param ?? "").slice(0, 80) || undefined;
     log("warn", "stripe.api_error", { path: path.replace(/\/[a-z]{2,6}_[A-Za-z0-9]+/g, "/:id"), status: res.status, code, param });
-    throw new StripeApiError(res.status, code);
+    throw new StripeApiError(res.status, code, param);
   }
   return json;
 }
@@ -170,12 +172,20 @@ export async function accountStatus(env: Env): Promise<{ chargesEnabled: boolean
   return raw ? JSON.parse(raw) : null;
 }
 
-/** VAT: Stripe Tax when the owner activated it in Stripe; otherwise Spanish VAT (21 %) as a manual rate. */
+/**
+ * VAT: Stripe Tax only when the owner activated it AND registered Spain in it; otherwise Spanish VAT (21 %) as a
+ * fixed rate for customers in Spain. Stripe Tax without a registration is «active» but charges 0 %, so every sale
+ * in Spain would go out without VAT and the owner would have to pay it.
+ */
 async function ensureTax(env: Env, deps: Deps, mode: StripeMode): Promise<CatalogSyncResult["tax"]> {
   let automatic = false;
   try {
     const s = await stripeApi<{ status?: string }>(env, deps, "GET", "/tax/settings");
-    automatic = s.status === "active";
+    if (s.status === "active") {
+      const regs = await stripeApi<{ data?: Array<{ country?: string }> }>(env, deps, "GET", "/tax/registrations", { status: "active", limit: 100 });
+      automatic = (regs.data ?? []).some((r) => r.country === "ES");
+      if (!automatic) log("warn", "stripe.tax_without_registration", { mode });
+    }
   } catch (e) {
     if (!(e instanceof StripeApiError)) throw e;
   }
@@ -278,7 +288,9 @@ export async function syncStripeCatalog(env: Env, deps: Deps, appOrigin: string)
     "features[subscription_cancel][cancellation_reason][options][5]": "other",
     "features[subscription_update][enabled]": true,
     "features[subscription_update][default_allowed_updates][0]": "price",
-    "features[subscription_update][proration_behavior]": "create_prorations",
+    // The difference is charged when they move up (as /precios and the terms say), not weeks later on the next invoice.
+    // Moving up during the free trial ends the trial (Stripe's default), so a trial never opens a dearer plan for free.
+    "features[subscription_update][proration_behavior]": "always_invoice",
     "features[subscription_update][schedule_at_period_end][conditions][0][type]": "decreasing_item_amount",
     "features[subscription_update][schedule_at_period_end][conditions][1][type]": "shortening_interval",
     default_return_url: `${appOrigin}/app`,
@@ -309,7 +321,7 @@ export async function syncStripeCatalog(env: Env, deps: Deps, appOrigin: string)
 /** Changes whenever a price, the webhook event list or the sync version changes → triggers an automatic re-sync. */
 async function catalogSignature(env: Env): Promise<string> {
   const { results } = await env.DB.prepare("SELECT code, price_eur_month, price_eur_year FROM plans WHERE active = 1 ORDER BY position").all<{ code: string; price_eur_month: number; price_eur_year: number | null }>();
-  return `v3|${WEBHOOK_EVENTS.join(",")}|${results.map((r) => `${r.code}:${r.price_eur_month}:${r.price_eur_year ?? 0}`).join(",")}`;
+  return `v4|${WEBHOOK_EVENTS.join(",")}|${results.map((r) => `${r.code}:${r.price_eur_month}:${r.price_eur_year ?? 0}`).join(",")}`;
 }
 
 /**
@@ -333,6 +345,8 @@ export async function maybeAutoSyncStripe(env: Env, deps: Deps, appOrigin: strin
       return "synced";
     }
     await refreshAccountStatus(env, deps);
+    // Registering Spain in Stripe Tax (or leaving it) is picked up within the hour.
+    await ensureTax(env, deps, mode);
     return "refreshed";
   } catch (e) {
     log("error", "stripe.autosync_failed", { mode, error: e instanceof StripeApiError ? e.code : String(e).slice(0, 120) });
@@ -340,23 +354,95 @@ export async function maybeAutoSyncStripe(env: Env, deps: Deps, appOrigin: strin
   }
 }
 
-/** Products in the Stripe account that DNI Growth does not manage (preview before archiving them). */
-export async function foreignProducts(env: Env, deps: Deps): Promise<Array<{ id: string; name: string; created: number }>> {
-  const list = await stripeApi<{ data: Array<{ id: string; name: string; created: number; metadata?: Record<string, string> }> }>(env, deps, "GET", "/products", { active: true, limit: 100 });
-  return list.data.filter((p) => !p.id.startsWith("dni_growth_") && p.metadata?.["managed_by"] !== "dni-growth").map(({ id, name, created }) => ({ id, name, created }));
+// ── Checkout: one builder for real sales and for the watchdog that opens every payment page ─────────
+export interface CheckoutSpec {
+  priceId: string;
+  trialDays: number;
+  tax: { mode: "automatic" | "manual"; taxRateId: string | null };
+  orgId: string;
+  planCode: string;
+  interval: string;
 }
 
-/** Archive (never delete) the given foreign products and their active prices. Reversible in the dashboard. */
-export async function archiveProducts(env: Env, deps: Deps, ids: string[]): Promise<string[]> {
-  const allowed = new Set((await foreignProducts(env, deps)).map((p) => p.id));
-  const done: string[] = [];
-  for (const id of ids.filter((x) => allowed.has(x))) {
-    const prices = await stripeApi<{ data: Array<{ id: string }> }>(env, deps, "GET", "/prices", { product: id, active: true, limit: 100 });
-    for (const pr of prices.data) await stripeApi(env, deps, "POST", `/prices/${pr.id}`, { active: false }, `archive:${pr.id}`);
-    await stripeApi(env, deps, "POST", `/products/${id}`, { active: false }, `archive:${id}`);
-    done.push(id);
-  }
-  return done;
+/** Everything a subscription checkout sends to Stripe except who pays (customer or email). */
+export function checkoutParams(env: Env, s: CheckoutSpec): Params {
+  const back = `${env.APP_ORIGIN}/app/o/${s.orgId}/billing?checkout=`;
+  return {
+    mode: "subscription",
+    "line_items[0][price]": s.priceId,
+    "line_items[0][quantity]": 1,
+    // Fixed VAT goes on the subscription, not on the line: it survives a plan change made in the portal.
+    // (Stripe no longer accepts `dynamic_tax_rates`: it answers 400 and nobody could pay.)
+    ...(s.tax.mode === "automatic" ? { "automatic_tax[enabled]": true } : s.tax.taxRateId ? { "subscription_data[default_tax_rates][0]": s.tax.taxRateId } : {}),
+    success_url: `${back}success`,
+    cancel_url: `${back}cancel`,
+    client_reference_id: s.orgId,
+    locale: "es",
+    allow_promotion_codes: true,
+    billing_address_collection: "required",
+    "tax_id_collection[enabled]": true,
+    payment_method_collection: "always",
+    "custom_text[submit][message]": s.trialDays
+      ? `Prueba gratis de ${s.trialDays} días: no se cobra nada hoy. Te avisaremos por email antes del primer cobro y puedes cancelar en un clic desde DNI Growth.`
+      : "Aceptaste las condiciones de contratación en DNI Growth. Puedes cancelar cuando quieras desde la app; el acceso sigue hasta el final del periodo pagado.",
+    "metadata[organization_id]": s.orgId,
+    "metadata[plan_code]": s.planCode,
+    "metadata[interval]": s.interval,
+    "subscription_data[metadata][organization_id]": s.orgId,
+    "subscription_data[metadata][plan_code]": s.planCode,
+    ...(s.trialDays ? { "subscription_data[trial_period_days]": s.trialDays, "subscription_data[trial_settings][end_behavior][missing_payment_method]": "cancel" } : {}),
+  };
+}
+
+const PROBE_EVERY_MS = 12 * 3_600_000;
+
+/**
+ * Watchdog: opens the payment page of every plan (monthly and yearly) exactly as a customer would, checks the
+ * amount and the VAT, and closes it at once. Nothing is charged and nobody receives the link. It runs twice a day,
+ * as soon as what we send to Stripe changes (new code, price or tax) and on every status round while it fails.
+ * Null = payments are not open in this environment.
+ */
+export async function probeCheckouts(env: Env, deps: Deps): Promise<{ ok: boolean; detail: string } | null> {
+  const mode = stripeMode(env);
+  if (!mode || billingAccess(env) !== "open") return null;
+  const { results: plans } = await env.DB.prepare(
+    "SELECT code, name, price_eur_month, price_eur_year, stripe_price_id, stripe_price_id_year, trial_days FROM plans WHERE active = 1 AND price_eur_month > 0 ORDER BY position",
+  ).all<{ code: string; name: string; price_eur_month: number; price_eur_year: number | null; stripe_price_id: string | null; stripe_price_id_year: string | null; trial_days: number }>();
+  const tax = await taxConfig(env);
+  const offers = plans.flatMap((p) => [
+    { name: `${p.name} mensual`, eur: p.price_eur_month, priceId: p.stripe_price_id, planCode: p.code, interval: "month", trialDays: p.trial_days },
+    // Without the trial, so the first charge of a plan that has one is checked too.
+    ...(p.price_eur_year ? [{ name: `${p.name} anual`, eur: p.price_eur_year, priceId: p.stripe_price_id_year, planCode: p.code, interval: "year", trialDays: 0 }] : []),
+  ]);
+  if (offers.length === 0 || offers.some((o) => !o.priceId)) return null; // catalogue not created yet
+  const specs = offers.map((o) => ({ ...o, params: checkoutParams(env, { priceId: o.priceId!, trialDays: o.trialDays, tax, orgId: "comprobacion", planCode: o.planCode, interval: o.interval }) }));
+  const print = await bodyFingerprint(specs.map((s) => encode(s.params)).join("|"));
+  const key = `stripe_checkout_probe_${mode}`;
+  const last = JSON.parse((await getSetting(env.DB, key)) ?? "null") as { at: string; ok: boolean; detail: string; print: string } | null;
+  if (last?.ok && last.print === print && Date.now() - Date.parse(last.at) < PROBE_EVERY_MS) return { ok: true, detail: last.detail };
+
+  const run = uuid();
+  const results = await Promise.all(
+    specs.map(async (s): Promise<string | null> => {
+      try {
+        const cs = await stripeApi<{ id: string; url?: string; amount_subtotal?: number; total_details?: { amount_tax?: number } }>(env, deps, "POST", "/checkout/sessions", s.params, `probe:${run}:${s.planCode}:${s.interval}`);
+        await stripeApi(env, deps, "POST", `/checkout/sessions/${encodeURIComponent(cs.id)}/expire`, {}, `probe-close:${cs.id}`).catch(() => undefined);
+        if (!cs.url) return `${s.name}: sin página de pago`;
+        const net = s.trialDays ? 0 : Math.round(s.eur * 100);
+        if (cs.amount_subtotal !== net) return `${s.name}: importe distinto del publicado`;
+        // With Stripe Tax the VAT is only known once the customer writes their address.
+        if (tax.mode === "manual" && cs.total_details?.amount_tax !== Math.round(net * 0.21)) return `${s.name}: IVA incorrecto`;
+        return null;
+      } catch (e) {
+        return `${s.name}: ${e instanceof StripeApiError ? `Stripe la rechaza (${e.status})` : "Stripe no responde"}`;
+      }
+    }),
+  );
+  const bad = results.filter((r): r is string => r !== null);
+  const detail = bad.length === 0 ? `Las ${specs.length} páginas de pago se abren con su importe e IVA correctos.` : `Páginas de pago con fallo: ${bad.join("; ")}.`;
+  await setSetting(env.DB, key, JSON.stringify({ at: nowIso(), ok: bad.length === 0, detail, print }));
+  if (bad.length) log("error", "stripe.checkout_probe_failed", { mode, failed: bad.length });
+  return { ok: bad.length === 0, detail };
 }
 
 // ── Webhook endpoint managed by the platform ──────────────────────────────────────────────────────

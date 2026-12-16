@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>DNI Growth · Software de crecimiento digital con IA: SEO, GEO y AEO</title>
-    <meta name="description" content="DNI Growth audita tu web gratis, confirma tu marca y crea un plan de crecimiento con SEO, GEO y AEO. Cada dato con fuente y nada se publica ni se gasta sin tu aprobación." />
+    <title>DNI Growth · Crecimiento web con IA: SEO, GEO y AEO</title>
+    <meta name="description" content="Audita tu web gratis y recibe un plan de crecimiento con SEO, GEO y AEO. Cada dato con su fuente; nada se publica ni se gasta sin tu aprobación." />
     <link rel="canonical" href="__SITE_URL__/" />
     <meta name="theme-color" content="#0b0b0c" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
@@ -28,9 +28,6 @@
     <meta name="twitter:title" content="DNI Growth · Crece con pruebas, no con promesas" />
     <meta name="twitter:image" content="__SITE_URL__/og-dni-growth.png" />
     <link rel="alternate" type="application/rss+xml" title="Blog de DNI Growth" href="/blog/feed.xml" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -40,8 +37,20 @@
             "@id": "__SITE_URL__/#org",
             "name": "DNI Growth",
             "url": "__SITE_URL__/",
-            "logo": "__SITE_URL__/icon-512.png",
-            "description": "Software SaaS de crecimiento digital con IA: SEO, GEO, AEO, anuncios, landing pages y CRM."
+            "logo": { "@type": "ImageObject", "url": "__SITE_URL__/icon-512.png", "width": 512, "height": 512 },
+            "description": "Software en español para pymes y agencias: auditoría SEO con evidencia, visibilidad en asistentes de IA, contenido con aprobación humana, páginas de captación y CRM.",
+            "foundingDate": "2026-11",
+            "areaServed": "ES",
+            "knowsLanguage": "es",
+            "address": { "@type": "PostalAddress", "addressCountry": "ES" },
+            "contactPoint": { "@type": "ContactPoint", "contactType": "customer support", "email": "soporte@dnigrowth.com", "availableLanguage": "es" },
+            "knowsAbout": ["SEO", "GEO", "AEO", "Visibilidad en asistentes de IA", "Google Search Console"],
+            "parentOrganization": {
+              "@type": "Organization",
+              "@id": "https://ibraguimovstudio.com/#studio",
+              "name": "Ibraguimov Studio",
+              "url": "https://ibraguimovstudio.com/"
+            }
           },
           {
             "@type": "WebSite",
@@ -53,14 +62,17 @@
           },
           {
             "@type": "SoftwareApplication",
+            "@id": "__SITE_URL__/#software",
             "name": "DNI Growth",
             "applicationCategory": "BusinessApplication",
             "operatingSystem": "Web",
             "url": "__SITE_URL__/",
             "description": "Auditoría técnica SEO, GEO y AEO con evidencia por URL, perfil de marca verificable y plan de crecimiento editable de 30 días.",
-            "offers": { "@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "EUR" },
+            "offers": __PRICING_OFFERS__,
+            "featureList": __FEATURE_LIST__,
             "publisher": { "@id": "__SITE_URL__/#org" }
           },
+          "__DEMO_VIDEOS__",
           {
             "@type": "FAQPage",
             "mainEntity": [
@@ -77,6 +89,7 @@
     </script>
     <link rel="stylesheet" href="/src/landing/landing.css" />
     <link rel="stylesheet" href="/src/landing/pricing.css" />
+    <link rel="stylesheet" href="/src/landing/inside.css" />
   </head>
   <body>
     <a class="skip" href="#main">Saltar al contenido</a>
@@ -86,11 +99,12 @@
       </a>
       <nav aria-label="Principal">
         <ul class="nav-links">
-          <li><a href="#ya-funciona">Producto</a></li>
+          <li><a href="#por-dentro">Por dentro</a></li>
           <li><a href="#como-funciona">Cómo funciona</a></li>
           <li><a href="/precios">Precios</a></li>
           <li><a href="#faq">Preguntas</a></li>
           <li><a href="/blog">Blog</a></li>
+          <li><a href="/herramientas">Herramientas</a></li>
         </ul>
       </nav>
       <div class="nav-cta">
@@ -102,6 +116,7 @@
     <main id="main">
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-gradient" data-mouse-gradient aria-hidden="true"></div>
+        <canvas class="hero-scene" data-scene aria-hidden="true"></canvas>
         <div class="hero-grain" aria-hidden="true"></div>
         <div class="hero-inner">
           <p class="eyebrow"><span class="dot" aria-hidden="true"></span> Crecimiento orgánico con IA para pymes y agencias</p>
@@ -119,8 +134,10 @@
           <p class="hero-status" data-url-status role="status" aria-live="polite"></p>
           <p class="hero-micro">Gratis y sin registro · Revisamos hasta 5 páginas públicas · No cambiamos nada</p>
         </div>
-        <a class="hero-scroll" href="#beneficios" aria-label="Seguir leyendo">↓</a>
+        <a class="hero-scroll" href="#por-dentro" aria-label="Seguir leyendo">↓</a>
       </section>
+
+      <!--DEMO:PLANS-->
 
       <section id="beneficios" class="benefits" aria-labelledby="benefits-title">
         <h2 id="benefits-title" class="sr-only">Qué consigues</h2>
@@ -130,8 +147,8 @@
             <p>Encontramos lo que frena a tu web en Google y lo ordenamos por lo que más pesa. Empiezas por lo importante.</p>
           </li>
           <li class="benefit reveal">
-            <h3>Que ChatGPT te recomiende</h3>
-            <p>Preparamos tu web para que los asistentes con IA entiendan quién eres y puedan citarte. No se puede garantizar, pero sí comprobar con muestras.</p>
+            <h3>Que la IA te entienda y pueda citarte</h3>
+            <p>Preparamos tu web para que ChatGPT, Gemini y otros asistentes sepan quién eres. Nadie puede garantizar que te citen; lo comprobamos con muestras, hoy en Gemini.</p>
           </li>
           <li class="benefit reveal">
             <h3>Sabes qué ventas vienen de orgánico</h3>
@@ -144,8 +161,8 @@
         </ul>
       </section>
 
-      <section id="manifiesto" class="manifesto reveal" aria-label="Manifiesto">
-        <p>
+      <section id="manifiesto" class="manifesto" aria-label="Manifiesto">
+        <p data-read-along>
           El marketing con IA está lleno de cifras infladas y promesas de primera posición. Nosotros hacemos lo contrario:
           <mark>cada dato muestra su fuente y su fecha</mark>, cada recomendación explica por qué existe, y
           <mark>nada se publica ni se gasta sin tu permiso</mark>. Crecimiento que puedes auditar.
@@ -159,46 +176,24 @@
           <p class="lead">Además de la auditoría, esto ya funciona de punta a punta. Y te contamos sus límites.</p>
         </div>
         <div class="works-grid">
-          <article class="work reveal">
+          <article class="work reveal" data-tilt>
             <h3>Tus datos de Google, en solo lectura</h3>
-            <p>Conecta Search Console y Google Analytics con un permiso de solo lectura. Ves clics, búsquedas y visitas de tu propia cuenta, con la fecha de cada dato. Nunca cambiamos nada en tu cuenta de Google.</p>
+            <p>Conecta Search Console y Google Analytics con un permiso de solo lectura. Ves clics, búsquedas y visitas de tu propia cuenta, con la fecha de cada dato. Y también cuánta gente te llega desde las respuestas con IA de Google: no es una estimación, lo dice Google. Nunca cambiamos nada en tu cuenta de Google.</p>
             <p class="work-note">Search Console: desde el plan <span data-plan-module="search-console">Gratis</span>. Google Analytics: desde el plan <span data-plan-module="analytics">Starter</span>.</p>
-            <!-- Hueco para una captura REAL del panel. Al tenerla: añade dentro de la figura
-                 <img src="/capturas/google.webp" width="1200" height="750" alt="…" loading="lazy" decoding="async" />
-                 y quita «hidden». Nunca una imagen de relleno. -->
-            <figure class="shot" data-shot="google" hidden>
-              <figcaption>Panel de Search Console dentro de DNI Growth.</figcaption>
-            </figure>
           </article>
-          <article class="work reveal">
+          <article class="work reveal" data-tilt>
             <h3>Asesor con IA</h3>
             <p>Pregúntale qué hacer después. Responde con lo que encontró la auditoría de tu web y te enseña la página de la que sale cada dato. Si cita algo que no está en tu auditoría, te avisa para que lo compruebes.</p>
             <p class="work-note">Desde el plan <span data-plan-module="advisor">Gratis</span>, con un número de consultas al día.</p>
-            <figure class="shot" data-shot="asesor" hidden>
-              <figcaption>Respuesta del asesor con la página de origen de cada dato.</figcaption>
-            </figure>
+            <p><a class="see-plan" href="#por-dentro" data-see-plan="free">Verlo en el vídeo del plan Gratis</a></p>
           </article>
-          <article class="work reveal">
+          <article class="work reveal" data-tilt>
             <h3>Creative Studio</h3>
             <p>Crea imágenes para redes y anuncios a partir de una descripción. Cada imagen gasta créditos de tu plan y se guarda en privado en tu cuenta.</p>
             <p class="work-note">Desde el plan <span data-plan-module="creative">Growth</span>.</p>
-            <figure class="shot" data-shot="creative" hidden>
-              <figcaption>Imagen creada en Creative Studio.</figcaption>
-            </figure>
+            <p><a class="see-plan" href="#por-dentro" data-see-plan="growth">Verlo en el vídeo del plan Growth</a></p>
           </article>
         </div>
-      </section>
-
-      <!-- Vídeo demo de 90 s: oculto hasta que exista. Para activarlo, sube el MP4 (y sus subtítulos .vtt) a
-           apps/web/public/demo/ y rellena data-video-src (y data-video-captions / data-video-poster):
-           landing.ts crea el reproductor y muestra la sección. Sin vídeo no se descarga nada. -->
-      <section id="demo" class="demo" aria-labelledby="demo-title" hidden data-demo data-video-src="" data-video-poster="" data-video-captions="">
-        <div class="section-head">
-          <p class="kicker">Demo</p>
-          <h2 id="demo-title" class="h2">DNI Growth en 90 segundos.</h2>
-          <p class="lead" id="demo-desc">De la dirección de tu web a un plan y un primer borrador revisable.</p>
-        </div>
-        <figure class="demo-frame" data-demo-frame></figure>
       </section>
 
       <section id="como-funciona" class="process" aria-labelledby="proc-title">
@@ -207,17 +202,17 @@
           <h2 id="proc-title" class="h2 invert-hover">De tu web a un plan en minutos.</h2>
         </div>
         <div class="steps">
-          <article class="step reveal">
+          <article class="step reveal" data-tilt>
             <span class="step-num">1</span>
             <h3>Pega la dirección de tu web</h3>
             <p>Revisamos tu web pública como la ven Google y los asistentes con IA: páginas, títulos, enlaces y datos de tu negocio. Ves el avance en directo.</p>
           </article>
-          <article class="step reveal">
+          <article class="step reveal" data-tilt>
             <span class="step-num">2</span>
             <h3>Confirma tu marca</h3>
             <p>Te enseñamos lo que hemos encontrado, con la fuente de cada dato, y tú completas público, tono y objetivo. No inventamos precios ni clientes.</p>
           </article>
-          <article class="step reveal">
+          <article class="step reveal" data-tilt>
             <span class="step-num">3</span>
             <h3>Sigue tu plan de 30 días</h3>
             <p>Tareas ordenadas por impacto y esfuerzo, que puedes editar y descargar. Lo que necesita una conexión que aún no tienes aparece como pendiente, nunca como hecho.</p>
@@ -257,8 +252,16 @@
             </div>
           </li>
           <li class="row reveal">
+            <button class="row-head" type="button" aria-expanded="false" aria-controls="row-social">
+              <span class="row-num">04</span><span class="row-name">Publicación en Facebook e Instagram</span><span data-feature="social" class="badge badge-live" title="Meta tiene que aprobar la app de DNI Growth para que cualquier cliente pueda conectar sus cuentas; hasta entonces solo funciona con las cuentas autorizadas en la app.">Parcial</span><span class="row-plus" aria-hidden="true">+</span>
+            </button>
+            <div class="row-body" id="row-social" hidden>
+              <p>Conecta tu página de Facebook y tu cuenta profesional de Instagram, prepara publicaciones con imagen y apruébalas: se publican solas a la hora programada. Antes de aprobar comprobamos las reglas de cada red, y un botón de pausa lo detiene todo.</p>
+            </div>
+          </li>
+          <li class="row reveal">
             <button class="row-head" type="button" aria-expanded="false" aria-controls="row-4">
-              <span class="row-num">04</span><span class="row-name">Landing pages</span><span data-feature="landings" class="badge badge-live">Disponible</span><span class="row-plus" aria-hidden="true">+</span>
+              <span class="row-num">05</span><span class="row-name">Landing pages</span><span data-feature="landings" class="badge badge-live">Disponible</span><span class="row-plus" aria-hidden="true">+</span>
             </button>
             <div class="row-body" id="row-4" hidden>
               <p>Páginas de captación por bloques, formularios protegidos contra el spam, consentimiento claro, tu propio dominio y pruebas A/B que avisan cuando aún no hay datos suficientes.</p>
@@ -266,7 +269,7 @@
           </li>
           <li class="row reveal">
             <button class="row-head" type="button" aria-expanded="false" aria-controls="row-5">
-              <span class="row-num">05</span><span class="row-name">CRM y automatización</span><span data-feature="crm" class="badge badge-live">Disponible</span><span class="row-plus" aria-hidden="true">+</span>
+              <span class="row-num">06</span><span class="row-name">CRM y automatización</span><span data-feature="crm" class="badge badge-live">Disponible</span><span class="row-plus" aria-hidden="true">+</span>
             </button>
             <div class="row-body" id="row-5" hidden>
               <p>Contactos sin duplicados con su origen, etapas de venta, tareas y seguimientos automáticos que respetan horarios y el permiso de cada contacto.</p>
@@ -274,7 +277,7 @@
           </li>
           <li class="row reveal">
             <button class="row-head" type="button" aria-expanded="false" aria-controls="row-6">
-              <span class="row-num">06</span><span class="row-name">Ingresos y atribución</span><span data-feature="attribution" class="badge badge-live" title="Atribución UTM → contacto → venta con el valor declarado en el CRM; sin gasto publicitario conectado no se calcula ROAS.">Parcial</span><span class="row-plus" aria-hidden="true">+</span>
+              <span class="row-num">07</span><span class="row-name">Ingresos y atribución</span><span data-feature="attribution" class="badge badge-live" title="Atribución UTM → contacto → venta con el valor declarado en el CRM; sin gasto publicitario conectado no se calcula ROAS.">Parcial</span><span class="row-plus" aria-hidden="true">+</span>
             </button>
             <div class="row-body" id="row-6" hidden>
               <p>Del clic al formulario, del formulario al CRM y del CRM a la venta: contactos, cierres y valor por canal o campaña. El valor es el que declara tu equipo en el CRM y siempre lo indicamos. Sin gasto publicitario conectado no calculamos el retorno de los anuncios.</p>
@@ -282,7 +285,7 @@
           </li>
           <li class="row reveal">
             <button class="row-head" type="button" aria-expanded="false" aria-controls="row-7">
-              <span class="row-num">07</span><span class="row-name">Agentes inteligentes</span><span data-feature="agents" class="badge badge-live" title="Los agentes proponen; las acciones con efecto externo siempre piden aprobación.">Parcial</span><span class="row-plus" aria-hidden="true">+</span>
+              <span class="row-num">08</span><span class="row-name">Agentes inteligentes</span><span data-feature="agents" class="badge badge-live" title="Los agentes proponen; las acciones con efecto externo siempre piden aprobación.">Parcial</span><span class="row-plus" aria-hidden="true">+</span>
             </button>
             <div class="row-body" id="row-7" hidden>
               <p>Preparan auditorías, borradores y propuestas. Ves en qué está cada tarea y puedes pararla. Lo que tiene efecto fuera de DNI Growth (publicar, gastar, enviar) siempre espera tu aprobación.</p>
@@ -290,7 +293,7 @@
           </li>
           <li class="row reveal">
             <button class="row-head" type="button" aria-expanded="false" aria-controls="row-8">
-              <span class="row-num">08</span><span class="row-name">Control Enterprise</span><span data-feature="enterprise" class="badge badge-live">Disponible</span><span class="row-plus" aria-hidden="true">+</span>
+              <span class="row-num">09</span><span class="row-name">Control Enterprise</span><span data-feature="enterprise" class="badge badge-live">Disponible</span><span class="row-plus" aria-hidden="true">+</span>
             </button>
             <div class="row-body" id="row-8" hidden>
               <p>Varias empresas o clientes en una sola cuenta, con sus datos separados, permisos para cada persona, invitaciones e historial de quién hizo qué. Los detalles técnicos están en <a href="/seguridad">Seguridad y confianza</a>.</p>
@@ -303,7 +306,7 @@
         <div class="section-head reveal">
           <p class="kicker">Precios</p>
           <h2 id="price-title" class="h2 invert-hover">Empieza gratis. Escala cuando lo demuestres.</h2>
-          <p class="lead">Precios en euros al mes, IVA aparte. En anual pagas 10 meses y usas 12. Sin permanencia: cancelas desde la app cuando quieras. El gasto publicitario siempre va aparte.</p>
+          <p class="lead">Precios en euros al mes, IVA aparte. Con el pago anual ahorras un 16 %. Sin permanencia: cancelas desde la app cuando quieras. El gasto publicitario siempre va aparte.</p>
         </div>
         <div class="plans plans-5">
           <!--PRICING:LANDING_PLANS-->
@@ -360,16 +363,38 @@
       <nav aria-label="Más páginas" class="footer-links">
         <a href="/precios">Precios</a>
         <a href="/blog">Blog</a>
+        <a href="/herramientas">Herramientas gratuitas</a>
+        <a href="/guia-como-aparecer-en-chatgpt">Guía: aparecer en ChatGPT</a>
+        <a href="/auditoria-seo-gratis">Auditoría SEO gratis</a>
+        <a href="/seo-con-ia">SEO con IA</a>
+        <a href="/geo-posicionar-en-chatgpt">Aparecer en ChatGPT</a>
+        <a href="/seo-wordpress">SEO para WordPress</a>
+        <a href="/seo-shopify">SEO para Shopify</a>
+        <a href="/para-agencias">Para agencias</a>
+        <a href="/sectores/clinicas">Clínicas</a>
+        <a href="/sectores/despachos">Despachos</a>
+        <a href="/sectores/ecommerce">Tiendas online</a>
+        <a href="/sectores/restaurantes">Restaurantes</a>
+        <a href="/sectores/inmobiliarias">Inmobiliarias</a>
+        <a href="/sectores/reformas">Reformas</a>
+        <a href="/comparativas">Comparativas</a>
+        <a href="/comparativa/semrush">Alternativa a Semrush</a>
+        <a href="/comparativa/babylovegrowth">Alternativa a BabyLoveGrowth</a>
+        <a href="/glosario">Glosario SEO, GEO y AEO</a>
+        <a href="/novedades">Novedades</a>
+        <a href="/sobre-nosotros">Sobre nosotros</a>
         <a href="/seguridad">Seguridad</a>
+        <a href="/estado">Estado del servicio</a>
         <a href="/#contacto">Contacto</a>
         <a href="/legal/privacidad">Privacidad</a>
         <a href="/legal/aviso-legal">Aviso legal</a>
         <a href="/legal/condiciones">Condiciones de uso</a>
         <a href="/legal/garantia">Garantía</a>
         <a href="/legal/eliminacion-datos">Eliminación de datos</a>
+        <a href="/para-asistentes-ia">Para asistentes de IA</a>
         <a href="/llms.txt">llms.txt</a>
       </nav>
-      <p class="footer-copy">© <span data-year>2026</span> DNI Growth · Actualizado __BUILD_DATE__</p>
+      <p class="footer-copy">© <span data-year>2026</span> DNI Growth · Un producto de <a href="https://ibraguimovstudio.com/" target="_blank" rel="noopener">Ibraguimov Studio</a> · Actualizado __BUILD_DATE__</p>
     </footer>
     <script type="module" src="/src/landing/landing.ts"></script>
     <script type="module" src="/src/landing/pricing.ts"></script>

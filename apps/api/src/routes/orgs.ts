@@ -147,8 +147,8 @@ org.get("/dashboard", requireScope("org:read"), async (c) => {
   });
   return c.json({
     metrics: [
-      metric("brands", brands?.n ?? 0, "marcas", "observed", "DNI Growth DB"),
-      metric("completed_audits", crawls?.n ?? 0, "auditorías", "observed", "DNI Growth DB"),
+      metric("brands", brands?.n ?? 0, brands?.n === 1 ? "marca" : "marcas", "observed", "DNI Growth DB"),
+      metric("completed_audits", crawls?.n ?? 0, crawls?.n === 1 ? "auditoría" : "auditorías", "observed", "DNI Growth DB"),
       metric("health_score", latest?.health_score ?? null, "/100", "derived", latest ? `Auditoría ${latest.id.slice(0, 8)} · ${latest.origin}` : "Sin auditorías", [
         "Indicador interno basado en reglas técnicas; no predice posiciones en buscadores.",
       ]),
@@ -193,7 +193,7 @@ async function growthKpis(db: D1Database, orgId: string, observedAt: string) {
       ? { key: "ai_visibility", metric: m("ai_mentions", "Menciones en respuestas de IA (30 días)", Math.round(((geo.m ?? 0) / geo.n) * 100), `% de ${geo.n} muestras`, "observed", "Monitor GEO de DNI Growth", ["Muestreo de preguntas configuradas; no representa todas las búsquedas reales."]) }
       : { key: "ai_visibility", label: "Visibilidad en IA", cta: { label: "Configurar el monitor GEO", to: "ai-visibility" }, reason: "Añade preguntas a seguir y lanza un muestreo para medir si la IA menciona tu marca." },
     leads && leads.n
-      ? { key: "attributed_revenue", metric: m("won_value", "Valor ganado en el CRM (30 días)", leads.won_cents / 100, `€ · ${leads.n} contactos, ${leads.won ?? 0} ganados`, "derived", "CRM de DNI Growth (valor declarado por tu equipo)", ["No es un cobro verificado.", "Excluye contactos de prueba."]) }
+      ? { key: "attributed_revenue", metric: m("won_value", "Valor ganado en el CRM (30 días)", leads.won_cents / 100, `€ · ${leads.n} ${leads.n === 1 ? "contacto" : "contactos"}, ${leads.won ?? 0} ${leads.won === 1 ? "ganado" : "ganados"}`, "derived", "CRM de DNI Growth (valor declarado por tu equipo)", ["No es un cobro verificado.", "Excluye contactos de prueba."]) }
       : forms?.n
         ? { key: "attributed_revenue", label: "Contactos e ingresos atribuidos", cta: { label: "Ver el CRM", to: "crm" }, reason: "Tu formulario está activo; aún no hay contactos reales en los últimos 30 días. Cada contacto guardará su origen (UTM)." }
         : { key: "attributed_revenue", label: "Contactos e ingresos atribuidos", cta: { label: "Crear un formulario de captación", to: "crm" }, reason: "Publica un formulario o una landing: cada contacto guarda su origen (UTM) para la atribución." },

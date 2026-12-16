@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { AdvisorInput, buildAdvisorMessages, checkImagePrompt, classifyPage, ImageInput, organicPotential, validateAdvisorAnswer, type AdvisorContext, type ChatMessage } from "@dni/core";
+import { AdvisorInput, planIncludes, withAiProvenance, buildAdvisorMessages, checkImagePrompt, classifyPage, ImageInput, organicPotential, validateAdvisorAnswer, type AdvisorContext, type ChatMessage } from "@dni/core";
 import type { AppEnv } from "../env";
 import { aiApiError, AiUnavailableError, aiStatus, generateImage, generateText } from "../lib/ai";
 import { auditStmt } from "../lib/audit";
@@ -20,10 +20,10 @@ ai.get("/ai/status", requireScope("ai:use"), async (c) => {
   const s = await aiStatus(c.env);
   if (await isPlatformAdmin(c.env, c.get("user") ?? null)) return c.json(s);
   // Customers: «IA DNI Growth» availability only — no engines, models, budgets or costs.
-  const fallback = s.groq || s.gemini || (s.openRouter && s.openRouterUsable);
+  const fallback = (s.claude && s.claudeTodayUsd < s.claudeDailyCapUsd && s.claudeMonthUsd < s.claudeMonthlyCapUsd) || s.groq || s.gemini || (s.openRouter && s.openRouterUsable);
   return c.json({
     engine: "IA DNI Growth",
-    available: s.workersAi || s.groq || s.gemini || s.openRouter,
+    available: s.claude || s.workersAi || s.groq || s.gemini || s.openRouter,
     images: s.images,
     capacityReached: s.budgetExhausted && !fallback,
     resetsAt: s.resetsAt,
@@ -38,6 +38,13 @@ export async function advisorContext(db: D1Database, orgId: string, brandId: str
     : await db.prepare("SELECT id, name FROM brands WHERE organization_id = ? ORDER BY created_at DESC LIMIT 1").bind(orgId).first<{ id: string; name: string }>();
   if (brandId && !brand) throw new ApiError(404, "not_found", "Marca no encontrada.");
   const ctx: AdvisorContext = { orgName: org?.name ?? "", brand: null, audit: null, plan: null };
+  // Connected or not, never the figures: the advisor points to the screen that shows them.
+  const [gsc, ga4, planNow] = await Promise.all([
+    db.prepare("SELECT 1 AS x FROM gsc_properties WHERE organization_id = ? AND selected = 1 LIMIT 1").bind(orgId).first(),
+    db.prepare("SELECT 1 AS x FROM ga4_properties WHERE organization_id = ? AND selected = 1 LIMIT 1").bind(orgId).first(),
+    orgPlan(db, orgId),
+  ]);
+  ctx.google = { searchConsole: !!gsc, analytics: planIncludes(planNow.code, "analytics") ? !!ga4 : null };
   if (!brand) return ctx;
   const profile = await db
     .prepare("SELECT audience, tone, objective, prohibited_claims_json FROM brand_profiles WHERE organization_id = ? AND brand_id = ? ORDER BY version DESC LIMIT 1")
@@ -219,7 +226,9 @@ ai.post("/creative/images", requireScope("creative:generate"), async (c) => {
   const ext = img.contentType.split("/")[1];
   const key = `media/${t.orgId}/${id}.${ext}`;
   try {
-    await c.env.MEDIA.put(key, img.bytes, { httpMetadata: { contentType: img.contentType }, customMetadata: { organizationId: t.orgId, provider: img.provider } });
+    // Machine-readable "made with AI" mark (IPTC digital source type), kept when the image is published.
+    const bytes = withAiProvenance(img.bytes, img.contentType, `DNI Growth · ${img.model}`);
+    await c.env.MEDIA.put(key, bytes, { httpMetadata: { contentType: img.contentType }, customMetadata: { organizationId: t.orgId, provider: img.provider, aiGenerated: "true" } });
   } catch (e) {
     await usageLedgerStmt(db, { orgId: t.orgId, refId: id, kind: "release", amount: IMAGE_CREDITS, category: "ai_image" }).run();
     throw e;
