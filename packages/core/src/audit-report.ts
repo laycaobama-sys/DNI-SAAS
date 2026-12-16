@@ -17,6 +17,9 @@ export interface AuditReportInput {
   opportunities: Array<Pick<Opportunity, "title" | "severity" | "fix" | "affectedCount" | "affectedUrls"> & { estimateHours?: number; legalOnly?: boolean }>;
   issuesCount: number;
   limitations: string[];
+  /** White label (Agency plan): who signs the report and its closing line. Defaults to DNI Growth. */
+  issuer?: string | null;
+  footer?: string | null;
 }
 
 const SEV: Record<string, string> = { critical: "Crítica", high: "Alta", medium: "Media", low: "Baja", info: "Info" };
@@ -30,7 +33,7 @@ export function auditReportMarkdown(r: AuditReportInput): string {
     "",
     `- Sitio: ${r.origin}`,
     `- Fecha del rastreo: ${day} · páginas analizadas: ${r.pagesCount} de un máximo de ${r.pagesLimit}`,
-    "- Fuente: rastreo público DNIGrowthBot (respeta robots.txt; solo HTML público)",
+    `- Fuente: rastreo público${r.issuer ? "" : " DNIGrowthBot"} (respeta robots.txt; solo HTML público)`,
     "",
     "## Indicadores",
     "",
@@ -66,7 +69,8 @@ export function auditReportMarkdown(r: AuditReportInput): string {
     ...r.potential.caveats.map((l) => `- ${l}`),
     "- Las horas son estimaciones orientativas, no un presupuesto.",
     "",
-    `Auditoría ${r.crawlId.slice(0, 8)} · generado por DNI Growth sin IA.`,
+    `Auditoría ${r.crawlId.slice(0, 8)} · generado por ${r.issuer ?? "DNI Growth"} sin IA.`,
+    ...(r.footer ? ["", r.footer.replace(/[\r\n]+/g, " ")] : []),
     "",
   ];
   return lines.join("\n");

@@ -122,6 +122,7 @@ export function mdBlocks(md: string): Block[] {
 function Inline({ text }: { text: string }) {
   const clean = text
     .replace(/\*\*|__/g, "")
+    .replace(/(^|[\s("«])\*([^*\s](?:[^*]*[^*\s])?)\*(?=$|[\s.,;:)!?"»])/g, "$1$2")
     .replace(/`([^`]+)`/g, "$1")
     .replace(/!?\[([^\]]*)\]\(([^)\s]+)\)/g, (_m, t: string, u: string) => (t ? `${t} (${u})` : u));
   return (

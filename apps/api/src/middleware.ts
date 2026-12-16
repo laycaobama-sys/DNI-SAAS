@@ -5,7 +5,7 @@ import { ApiError, assertUuid, forbidden, notFound, unauthorized } from "./lib/h
 import { orgPlan } from "./lib/billing";
 import { loadSession } from "./lib/session";
 import { effectiveRole, platformAccess } from "./lib/platform";
-import { scrubAi } from "./lib/scrub";
+import { scrubAi, TECHNICAL_PATHS } from "./lib/scrub";
 
 export const requestId: MiddlewareHandler<AppEnv> = async (c, next) => {
   const incoming = c.req.header("cf-ray") ?? "";
@@ -179,7 +179,7 @@ export const aiPrivacy: MiddlewareHandler<AppEnv> = async (c, next) => {
   if (body === undefined) return;
   const headers = new Headers(c.res.headers);
   headers.delete("content-length");
-  const keepEngineNames = /\/geo(\/|$)/.test(c.req.path);
+  const keepEngineNames = c.res.status < 400 && !TECHNICAL_PATHS.test(c.req.path);
   c.res = new Response(JSON.stringify(scrubAi(body, "", { keepEngineNames })), { status: c.res.status, headers });
 };
 

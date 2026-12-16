@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { Bot, Download, ImagePlus, MessageSquarePlus, Send, Sparkles } from "lucide-react";
 import { ApiError, post, timeAgo } from "../lib/api";
@@ -33,28 +33,48 @@ function StatusNotice({ s }: { s: AiStatus | null }) {
   return null;
 }
 
-/** Plain-text renderer with paragraph and list support (no HTML from the model is ever injected). */
-function Answer({ text }: { text: string }) {
-  return (
-    <div className="space-y-2 text-sm leading-relaxed">
-      {text.split(/\n{2,}/).map((block, i) => {
-        const lines = block.split("\n");
-        if (lines.every((l) => /^\s*([-*•]|\d+[.)])\s+/.test(l)))
-          return (
-            <ul key={i} className="list-disc space-y-1 pl-5">
-              {lines.map((l, j) => (
-                <li key={j}>{l.replace(/^\s*([-*•]|\d+[.)])\s+/, "").replace(/\*\*/g, "")}</li>
-              ))}
-            </ul>
-          );
-        return (
-          <p key={i} className="whitespace-pre-wrap">
-            {block.replace(/\*\*/g, "")}
-          </p>
-        );
-      })}
-    </div>
-  );
+/** Bold and inline code of one line, as React text nodes. */
+function inline(text: string) {
+  return text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, i) => {
+    if (/^\*\*[^*]+\*\*$/.test(part)) return <strong key={i}>{part.slice(2, -2)}</strong>;
+    if (/^`[^`]+`$/.test(part)) return <code key={i} className="rounded bg-surface-2 px-1 py-0.5 text-[0.92em]">{part.slice(1, -1)}</code>;
+    return part.replace(/\*\*/g, "");
+  });
+}
+
+const BULLET = /^\s*[-*•]\s+/;
+const NUMBERED = /^\s*\d+[.)]\s+/;
+
+/** Headings, lists, bold and code of an AI answer. Only React text nodes: no HTML from the model is ever injected. */
+export function Answer({ text }: { text: string }) {
+  const out: ReactNode[] = [];
+  const lines = text.split("\n");
+  for (let i = 0; i < lines.length; ) {
+    const line = lines[i]!;
+    const list = BULLET.test(line) ? BULLET : NUMBERED.test(line) ? NUMBERED : null;
+    if (!line.trim() || /^\s*([-*_]\s*){3,}$/.test(line)) {
+      i++;
+    } else if (list) {
+      const items: string[] = [];
+      const start = i;
+      while (i < lines.length && list.test(lines[i]!)) items.push(lines[i++]!.replace(list, ""));
+      const children = items.map((t, j) => <li key={j}>{inline(t)}</li>);
+      out.push(
+        list === NUMBERED ? (
+          <ol key={start} start={Number.parseInt(line.trim(), 10) || 1} className="list-decimal space-y-1 pl-5">{children}</ol>
+        ) : (
+          <ul key={start} className="list-disc space-y-1 pl-5">{children}</ul>
+        ),
+      );
+    } else if (/^\s*#{1,6}\s+/.test(line)) {
+      out.push(<h3 key={i} className="pt-1 font-semibold">{inline(line.replace(/^\s*#{1,6}\s+/, ""))}</h3>);
+      i++;
+    } else {
+      out.push(<p key={i}>{inline(line)}</p>);
+      i++;
+    }
+  }
+  return <div className="space-y-2 break-words text-sm leading-relaxed">{out}</div>;
 }
 
 export function AdvisorPage() {
@@ -77,7 +97,9 @@ export function AdvisorPage() {
   }, [convId, conv.data]);
   // Llaves obligatorias: scrollIntoView puede devolver una Promise y React la trataría como "cleanup".
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    // A new answer is read from its first line, not from its last.
+    const answer = messages.at(-1)?.role === "assistant" && !busy ? document.getElementById(`msg-${messages.at(-1)!.id}`) : null;
+    (answer ?? endRef.current)?.scrollIntoView({ behavior: "smooth", block: answer ? "start" : "end" });
   }, [messages.length, busy]);
 
   const [retryQ, setRetryQ] = useState<string | null>(null);
@@ -175,7 +197,7 @@ export function AdvisorPage() {
               </div>
             )}
             {messages.map((m) => (
-              <div key={m.id} className={cx("flex", m.role === "user" ? "justify-end" : "justify-start")}>
+              <div key={m.id} id={`msg-${m.id}`} className={cx("flex scroll-mt-20", m.role === "user" ? "justify-end" : "justify-start")}>
                 <div className={cx("max-w-[92%] rounded-2xl px-4 py-3 sm:max-w-[80%]", m.role === "user" ? "bg-accent text-accent-ink" : "border border-line bg-surface-2")}>
                   {m.role === "assistant" ? <Answer text={m.content} /> : <p className="whitespace-pre-wrap text-sm">{m.content}</p>}
                   {m.role === "assistant" && m.provider && (

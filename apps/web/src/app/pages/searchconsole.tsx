@@ -142,6 +142,11 @@ function DecliningCard({ data, orgId }: { data: any; orgId: string }) {
           ))}
         </ul>
       )}
+      {err ? (
+        <div className="mt-3">
+          <ErrorState error={err} />
+        </div>
+      ) : null}
       <p className="mt-3 text-xs text-mute">
         «Preparar actualización» copia el texto actual de tu página en un borrador, sin IA ni créditos, para que lo pongas al día. {data.rule}. Fuente: {data.source}. Se calcula sin IA y estos datos no se envían a ningún modelo. Una bajada puede ser estacional: compárala con el mismo mes del año anterior en Search Console.
       </p>

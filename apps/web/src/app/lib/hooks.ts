@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "./api";
 
+/** Fired after the white label changes, so the menu repaints without reloading the page. */
+export const BRANDING_CHANGED = "dni:branding-changed";
+
 /** Minimal data hook: loading / error / data / reload, optional polling while a predicate holds. */
 export function useApi<T>(path: string | null, opts: { pollMs?: number; pollWhile?: (d: T) => boolean } = {}) {
   const [data, setData] = useState<T | null>(null);

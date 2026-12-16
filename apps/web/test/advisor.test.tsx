@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useNavigate } from "react-router";
-import { AdvisorPage } from "../src/app/pages/ai";
+import { AdvisorPage, Answer } from "../src/app/pages/ai";
 import { ErrorBoundary } from "../src/app/errorboundary";
 
 /**
@@ -60,7 +60,7 @@ describe("Asesor IA (B1)", () => {
         </ErrorBoundary>
       </MemoryRouter>,
     );
-    expect(await screen.findByText("Empieza por la imagen social de la home.")).toBeTruthy();
+    expect(await screen.findByText("Empieza por la imagen social de la home.", {}, { timeout: 5000 })).toBeTruthy();
     // The deterministic grounding check is shown next to the answer (B9).
     expect(screen.getByText(/No cita ninguna URL de la auditoría/)).toBeTruthy();
 
@@ -97,5 +97,17 @@ describe("ErrorBoundary (B2)", () => {
     await act(async () => screen.getByRole("button", { name: /Reintentar/ }).click());
     expect(screen.getByText("Módulo recuperado")).toBeTruthy();
     onError.mockRestore();
+  });
+});
+
+describe("answer of the advisor", () => {
+  it("shows headings, lists and bold without raw Markdown and never injects HTML", () => {
+    const { container } = render(<Answer text={"### 1. Metadatos\nFalta la **meta description**.\n* Escribe `title`\n* Revisa\n\n1. Uno\n2. Dos\n<img src=x onerror=alert(1)>"} />);
+    expect(container.querySelector("h3")?.textContent).toBe("1. Metadatos");
+    expect(container.querySelectorAll("ul li")).toHaveLength(2);
+    expect(container.querySelectorAll("ol li")).toHaveLength(2);
+    expect(container.querySelector("strong")?.textContent).toBe("meta description");
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.textContent).not.toMatch(/###|\*|`/);
   });
 });

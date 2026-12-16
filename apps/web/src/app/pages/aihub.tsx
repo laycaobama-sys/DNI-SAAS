@@ -629,9 +629,9 @@ function EngineHubPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="IA · solo modelos gratuitos"
+        eyebrow="IA · motores y consumo"
         title="Centro de IA"
-        subtitle="Qué modelos usa DNI Growth, cuánto queda de la cuota gratuita y cómo se decide qué IA responde. Nunca se usan modelos de pago."
+        subtitle="Qué modelos usa DNI Growth, cuánto queda de la cuota gratuita y cómo se decide qué IA responde. Claude solo se usa si has puesto tu clave y dentro de los topes de gasto."
         actions={
           <Button onClick={reload}>
             <Activity className="size-4" aria-hidden /> Actualizar

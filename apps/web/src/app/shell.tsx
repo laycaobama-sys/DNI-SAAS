@@ -37,10 +37,11 @@ import {
 } from "lucide-react";
 import { post } from "./lib/api";
 import { useAuth } from "./lib/auth";
-import { useApi, useTheme } from "./lib/hooks";
+import { BRANDING_CHANGED, useApi, useTheme } from "./lib/hooks";
 import { cx, LegalLinks } from "./ui";
 import { MODULE_MIN_PLAN, PLAN_LABEL, menuShowsModule, requiredPlan } from "@dni/core/plan-access";
 import { menuStatusBadge } from "@dni/core/features";
+import { ROLE_LABELS } from "./pages/org";
 import { AdminBypassNotice, PlanLockedPanel, usePlanAccess } from "./planaccess";
 import { ErrorBoundary } from "./errorboundary";
 import { UsageBanner } from "./usage";
@@ -178,7 +179,12 @@ export function AppShell() {
   // Module of the current page (first path segment after /o/:orgId) and whether this viewer may open it.
   const pageModule = loc.pathname.split("/")[3] ?? "";
   const gated = pageModule in MODULE_MIN_PLAN && !access.includes(pageModule);
-  const { data: brand } = useApi<{ displayName: string | null; logoUrl: string | null; accent: string | null }>(orgId ? `/orgs/${orgId}/branding` : null);
+  const { data: brand, reload: reloadBrand } = useApi<{ displayName: string | null; logoUrl: string | null; accent: string | null }>(orgId ? `/orgs/${orgId}/branding` : null);
+  useEffect(() => {
+    const onChange = () => void reloadBrand();
+    window.addEventListener(BRANDING_CHANGED, onChange);
+    return () => window.removeEventListener(BRANDING_CHANGED, onChange);
+  }, [reloadBrand]);
   const accentStyle = brand?.accent ? ({ "--accent": brand.accent, "--accent-ink": inkFor(brand.accent) } as React.CSSProperties) : undefined;
   const brandMark = brand?.displayName || brand?.logoUrl ? (
     <span className="inline-flex min-w-0 items-center gap-2 font-semibold">
@@ -210,7 +216,7 @@ export function AppShell() {
           <span className="min-w-0">
             <span className="block truncate font-medium">{current?.name ?? "Organización"}</span>
             <span className="block text-xs text-mute">
-              Plan {PLAN_LABEL[access.plan]} · {current?.role ?? ""}
+              Plan {PLAN_LABEL[access.plan]} · {current ? (ROLE_LABELS[current.role] ?? current.role) : ""}
             </span>
           </span>
           <ChevronsUpDown className="size-4 shrink-0 text-mute" />

@@ -99,7 +99,7 @@ export function AdsPage() {
             <div className="space-y-4">{data.campaigns.map((c: any) => <CampaignCard key={c.id} orgId={orgId!} c={c} access={access} busy={busy} run={run} onEdit={() => setForm({ id: c.id, name: c.name, platform: c.platform, objective: c.objective, dailyBudgetEur: c.dailyBudgetEur, startDate: c.start_date ?? "", endDate: c.end_date ?? "", locations: (c.audience.locations ?? []).join(", "), ageMin: c.audience.ageMin ?? 18, ageMax: c.audience.ageMax ?? 65, interests: (c.audience.interests ?? []).join(", "), landingId: c.landing_id ?? "", destinationUrl: c.destination_url ?? "", notes: c.notes ?? "" })} />)}</div>
           )}
           <Card title="Conectores de publicación">
-            <ul className="space-y-2 text-sm">{data.connectors.map((x: any) => <li key={x.platform} className="flex flex-wrap items-start gap-2"><Badge tone="warn">Bloqueado externamente</Badge><span className="font-medium">{PLATFORM[x.platform]}</span><span className="basis-full text-xs text-mute">{x.note}</span></li>)}</ul>
+            <ul className="space-y-2 text-sm">{data.connectors.map((x: any) => <li key={x.platform} className="flex flex-wrap items-start gap-2"><Badge tone="warn">Pendiente de aprobación externa</Badge><span className="font-medium">{PLATFORM[x.platform]}</span><span className="basis-full text-xs text-mute">{x.note}</span></li>)}</ul>
           </Card>
         </div>
       )}
