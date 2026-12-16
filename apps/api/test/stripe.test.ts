@@ -132,6 +132,9 @@ function fakeStripe() {
     }
     if (method === "POST" && path === "/checkout/sessions" && state.goneCustomers.includes(params.get("customer") ?? ""))
       return Response.json({ error: { code: "resource_missing", param: "customer" } }, { status: 400 });
+    // Like the real API: a parameter it no longer knows is a 400, not something it ignores.
+    if (method === "POST" && path === "/checkout/sessions" && [...params.keys()].some((k) => k.includes("dynamic_tax_rates")))
+      return Response.json({ error: { code: "parameter_unknown", param: "line_items[0][dynamic_tax_rates]" } }, { status: 400 });
     if (method === "POST" && path === "/checkout/sessions") return Response.json({ id: `cs_test_${++n}`, url: `https://checkout.stripe.com/c/pay/cs_test_${n}` });
     if (method === "POST" && path === "/billing_portal/sessions") return Response.json({ url: "https://billing.stripe.com/p/session/test_123" });
     return Response.json({ error: { code: "unknown" } }, { status: 404 });
@@ -219,14 +222,14 @@ describe("Stripe catalogue sync (admin)", () => {
     stripe.state.taxStatus = "active";
     expect((await owner.post("/api/v1/admin/billing/stripe/sync", {})).json.tax).toMatchObject({ mode: "manual", taxRateId: expect.stringMatching(/^txr_/) });
     let p = await buy();
-    expect(p.get("line_items[0][dynamic_tax_rates][0]")).toMatch(/^txr_/);
+    expect(p.get("subscription_data[default_tax_rates][0]")).toMatch(/^txr_/);
     expect(p.get("automatic_tax[enabled]")).toBeNull();
     // With Spain registered, Stripe Tax takes over; never both at once.
     stripe.state.taxRegistrations = [{ country: "ES" }];
     expect((await owner.post("/api/v1/admin/billing/stripe/sync", {})).json.tax).toMatchObject({ mode: "automatic" });
     p = await buy();
     expect(p.get("automatic_tax[enabled]")).toBe("true");
-    expect(p.get("line_items[0][dynamic_tax_rates][0]")).toBeNull();
+    expect(p.get("subscription_data[default_tax_rates][0]")).toBeNull();
   });
 
   it("a price change creates a new price, moves the lookup key and archives the old one", async () => {
@@ -280,7 +283,7 @@ describe("Checkout access by mode", () => {
     // Growth includes a 7-day free trial (card required) and Spanish VAT as a manual rate.
     expect(call.params.get("subscription_data[trial_period_days]")).toBe("7");
     expect(call.params.get("payment_method_collection")).toBe("always");
-    expect(call.params.get("line_items[0][dynamic_tax_rates][0]")).toMatch(/^txr_/);
+    expect(call.params.get("subscription_data[default_tax_rates][0]")).toMatch(/^txr_/);
     expect(r.json.trialDays).toBe(7);
     // Consent to the terms is recorded with its version.
     const consent = await h.db.prepare("SELECT after_redacted FROM audit_logs WHERE action = 'billing.terms_accepted'").first<{ after_redacted: string }>();

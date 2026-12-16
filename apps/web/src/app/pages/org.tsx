@@ -312,7 +312,7 @@ export function StripeAdminPanel({ onSynced }: { onSynced: () => void }) {
         </div>
         <div>
           <dt className="text-mute">IVA</dt>
-          <dd>{!data.tax ? "—" : data.tax.mode === "automatic" ? "Stripe Tax (automático)" : data.tax.taxRateId ? "IVA España 21 % (tipo fijo, clientes en España)" : "Pendiente de sincronizar"}</dd>
+          <dd>{!data.tax ? "—" : data.tax.mode === "automatic" ? "Stripe Tax (automático)" : data.tax.taxRateId ? "IVA España 21 % (tipo fijo en todos los pagos)" : "Pendiente de sincronizar"}</dd>
         </div>
         <div className="sm:col-span-2">
           <dt className="text-mute">Sincronización automática</dt>

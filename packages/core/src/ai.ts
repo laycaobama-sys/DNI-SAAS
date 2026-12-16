@@ -88,6 +88,8 @@ export interface AdvisorContext {
     potential?: { score: number; level: string } | null;
   } | null;
   plan?: { tasks: Array<{ title: string; status: string; week: number }> } | null;
+  /** Only whether Google is connected, never its figures (privacy policy). `analytics: null` = not in this plan. */
+  google?: { searchConsole: boolean; analytics: boolean | null } | null;
 }
 
 /**
@@ -109,6 +111,7 @@ export function buildAdvisorMessages(ctx: AdvisorContext, history: ChatMessage[]
     "8. Prioriza por impacto real: la home y las páginas de servicio antes que las páginas legales (aviso legal, privacidad, cookies), que casi no influyen en el crecimiento.",
     "9. Si <datos> indica que la home ya tiene datos estructurados u og:image, no digas que faltan: habla solo de las páginas donde faltan.",
     "10. No prometas resultados enriquecidos de Google (estrellas, FAQ desplegables, etc.): Google decide si los muestra y restringe varios tipos. Puedes recomendar el marcado como ayuda para entender la página.",
+    "11. Los datos de Google (clics, apariciones, posición, visitas) no se te envían, por privacidad. Si preguntan por ellos, dilo en una frase y lleva a la persona a la pantalla de DNI Growth que indica <datos>, donde ya los tiene o donde puede conectarlos. No la mandes a la web de Google ni le pidas que te copie los datos. Después da la recomendación que sí puedas sostener con la auditoría.",
   ].join("\n");
 
   const lines: string[] = [`Organización: ${sanitizeUntrusted(ctx.orgName, 120)}`];
@@ -137,6 +140,15 @@ export function buildAdvisorMessages(ctx: AdvisorContext, history: ChatMessage[]
   if (ctx.plan?.tasks.length) {
     lines.push("Plan de 30 días (estado):");
     ctx.plan.tasks.slice(0, 15).forEach((t) => lines.push(`- S${t.week} [${t.status}] ${sanitizeUntrusted(t.title, 160)}`));
+  }
+
+  if (ctx.google) {
+    lines.push(
+      ctx.google.searchConsole
+        ? "Search Console: conectado. Clics, apariciones y posición por página y por consulta: pantalla «Search Console» de DNI Growth."
+        : "Search Console: sin conectar. Se conecta en la pantalla «Search Console» de DNI Growth.",
+    );
+    if (ctx.google.analytics !== null) lines.push(ctx.google.analytics ? "Google Analytics: conectado. Visitas y conversiones: pantalla «Analytics» de DNI Growth." : "Google Analytics: sin conectar. Se conecta en la pantalla «Analytics» de DNI Growth.");
   }
 
   return [

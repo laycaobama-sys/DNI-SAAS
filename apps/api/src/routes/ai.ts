@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { AdvisorInput, withAiProvenance, buildAdvisorMessages, checkImagePrompt, classifyPage, ImageInput, organicPotential, validateAdvisorAnswer, type AdvisorContext, type ChatMessage } from "@dni/core";
+import { AdvisorInput, planIncludes, withAiProvenance, buildAdvisorMessages, checkImagePrompt, classifyPage, ImageInput, organicPotential, validateAdvisorAnswer, type AdvisorContext, type ChatMessage } from "@dni/core";
 import type { AppEnv } from "../env";
 import { aiApiError, AiUnavailableError, aiStatus, generateImage, generateText } from "../lib/ai";
 import { auditStmt } from "../lib/audit";
@@ -38,6 +38,13 @@ export async function advisorContext(db: D1Database, orgId: string, brandId: str
     : await db.prepare("SELECT id, name FROM brands WHERE organization_id = ? ORDER BY created_at DESC LIMIT 1").bind(orgId).first<{ id: string; name: string }>();
   if (brandId && !brand) throw new ApiError(404, "not_found", "Marca no encontrada.");
   const ctx: AdvisorContext = { orgName: org?.name ?? "", brand: null, audit: null, plan: null };
+  // Connected or not, never the figures: the advisor points to the screen that shows them.
+  const [gsc, ga4, planNow] = await Promise.all([
+    db.prepare("SELECT 1 AS x FROM gsc_properties WHERE organization_id = ? AND selected = 1 LIMIT 1").bind(orgId).first(),
+    db.prepare("SELECT 1 AS x FROM ga4_properties WHERE organization_id = ? AND selected = 1 LIMIT 1").bind(orgId).first(),
+    orgPlan(db, orgId),
+  ]);
+  ctx.google = { searchConsole: !!gsc, analytics: planIncludes(planNow.code, "analytics") ? !!ga4 : null };
   if (!brand) return ctx;
   const profile = await db
     .prepare("SELECT audience, tone, objective, prohibited_claims_json FROM brand_profiles WHERE organization_id = ? AND brand_id = ? ORDER BY version DESC LIMIT 1")

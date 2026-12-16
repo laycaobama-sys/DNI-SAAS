@@ -133,7 +133,7 @@ billing.get("/billing", requireScope("billing:read"), async (c) => {
     cancelReasons: CANCEL_REASONS.map(({ key, label, offer }) => ({ key, label, offer })),
     retentionDiscount: { percentOff: RETENTION_DISCOUNT.percentOff, months: RETENTION_DISCOUNT.months },
     stripe: { enabled: billingEnabled(c.env), configured, mode: stripeMode(c.env) ?? "none", access, canCheckout, note },
-    notes: ["Precios sin IVA (se añade en el pago según tu país). El gasto publicitario (cuando exista) se factura aparte y nunca se mezcla con la cuota del software."],
+    notes: ["Precios sin IVA (se añade en el pago). El gasto publicitario (cuando exista) se factura aparte y nunca se mezcla con la cuota del software."],
   });
 });
 
@@ -192,7 +192,9 @@ billing.post("/billing/checkout", requireScope("billing:manage"), async (c) => {
       mode: "subscription",
       "line_items[0][price]": priceId,
       "line_items[0][quantity]": 1,
-      ...(tax.mode === "automatic" ? { "automatic_tax[enabled]": true } : tax.taxRateId ? { "line_items[0][dynamic_tax_rates][0]": tax.taxRateId } : {}),
+      // Fixed VAT goes on the subscription, not on the line: it survives a plan change made in the portal.
+      // (Stripe no longer accepts `dynamic_tax_rates`: it answers 400 and nobody could pay.)
+      ...(tax.mode === "automatic" ? { "automatic_tax[enabled]": true } : tax.taxRateId ? { "subscription_data[default_tax_rates][0]": tax.taxRateId } : {}),
       success_url: `${c.env.APP_ORIGIN}/app/o/${t.orgId}/billing?checkout=success`,
       cancel_url: `${c.env.APP_ORIGIN}/app/o/${t.orgId}/billing?checkout=cancel`,
       client_reference_id: t.orgId,
