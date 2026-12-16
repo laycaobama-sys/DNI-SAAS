@@ -4,7 +4,7 @@ Formato: fecha, versión desplegada en Cloudflare y cambios visibles. Las prueba
 
 ## 2026-12-16
 
-### Datos reales de la IA de Google, vídeos por plan, portada 3D, Claude Sonnet preparado y 10 guías — versión `VERSION_FINAL`
+### Datos reales de la IA de Google, vídeos por plan, portada 3D, Claude Sonnet preparado y 10 guías — versión `30f30ea0`
 - **Clics y apariciones en la IA de Google** (todos los planes): dato oficial de Search Console, por día y por página, disponible en la API de Google desde el 9 de diciembre ([ADR 0010](adr/0010-search-console-solo-lectura.md)). Se ve en Search Console y en Visibilidad en IA. Migración `0030` aditiva.
 - **Vídeos de cada plan** en la portada y en `/precios`, grabados en la aplicación y dentro de un portátil en 3D, con capítulos ([ADR 0030](adr/0030-portada-3d-y-videos-por-plan.md)).
 - **Portada en 3D:** relieve WebGL propio, tarjetas con inclinación y lectura progresiva. Sin librerías ni servicios externos.
@@ -14,7 +14,10 @@ Formato: fecha, versión desplegada en Cloudflare y cambios visibles. Las prueba
 - **Informes** con auditoría, contactos del CRM y la firma de la agencia.
 - **Textos al día con Google:** las preguntas desplegables desaparecieron de sus resultados en mayo de 2026 e ignora `llms.txt`. La etiqueta «2 meses gratis» exageraba: el pago anual ahorra un 16 %.
 - **Cada cliente, el plan que paga** ([ADR 0031](adr/0031-cada-cliente-su-plan-e-iva.md)): manda el precio que Stripe cobra; subir de plan se cobra al momento y, si la tarjeta falla, se conserva el plan pagado; la prueba gratis es una por persona; al dejar un plan descansan sus automatizaciones, landings, Analytics e informe. Free ya no ve los demás planes en el menú.
-- **IVA:** se aplicaba un 0 % porque Stripe Tax no tenía ningún país registrado. Ahora se cobra el 21 %. No afectó a nadie: no había suscripciones.
+- **IVA:** se aplicaba un 0 % porque Stripe Tax no tenía ningún país registrado. Ahora se cobra el 21 %, fijo y en todos los pagos. No afectó a nadie: no había suscripciones.
+- **Página de pago:** Stripe ya no admite la forma anterior de indicar el IVA y rechazaba el pago. Estuvo así unos 17 minutos (22:36–22:53 UTC), hasta publicar la corrección. Los 8 pagos se abrieron después en Stripe real con su importe y su IVA.
+- **Vigilancia de los pagos:** la plataforma abre y cierra sola las 8 páginas de pago dos veces al día y cada vez que cambia algo, comprueba importe e IVA, lo publica en `/estado` y avisa por correo a la titular si falla.
+- **Asesor IA:** si le preguntan por clics o apariciones, explica que esos datos de Google no se envían a la IA e indica la pantalla de la aplicación donde están.
 - **DNI Directos protegido:** se quita la herramienta que podía archivar sus productos y se ignoran sus avisos de cobro.
 - **Gratis, sin rastro de otros planes:** Integraciones lista solo lo que incluye el plan y la pantalla de un módulo cerrado ya no enumera los demás.
 - **Más robusta justo después de publicar:** si el almacén de ficheros de Cloudflare falla un instante, la página se reintenta sola.

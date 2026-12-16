@@ -1,6 +1,6 @@
 # Estado de implementación — DNI Growth
 
-Última actualización: 2026-11-24 · Producción: **https://dnigrowth.com** (Worker `dni-growth`, versión `8015e5ff-4b2e-4f77-b574-8ffe5cfc7455`; workers.dev redirige con 301 a dnigrowth.com) · Workers Paid, sin servicios de pago adicionales ([verificación de la cuenta](CLOUDFLARE_ACCOUNT_VERIFICATION.md)).
+Última actualización: 2026-12-16 · Producción: **https://dnigrowth.com** (Worker `dni-growth`, versión `30f30ea0`; workers.dev redirige con 301 a dnigrowth.com) · Workers Paid, sin servicios de pago adicionales ([verificación de la cuenta](CLOUDFLARE_ACCOUNT_VERIFICATION.md)).
 
 Leyenda:
 - **VERIFICADO EN PRODUCCIÓN**: probado contra la URL pública con una respuesta comprobable.
@@ -8,11 +8,11 @@ Leyenda:
 - **BLOQUEADO POR PERMISOS**: necesita una acción, clave o aceptación del titular.
 - **NO IMPLEMENTADO**.
 
-Pruebas automáticas: lint, typecheck, **548 tests** (47 ficheros: core, API y web), build y escaneo de secretos en verde el 2026-11-24 (`pnpm -s verify`, código de salida 0), desplegado como `8015e5ff`.
+Pruebas automáticas: lint, typecheck, **707 tests** (core, API y web; 2 saltados), build y escaneo de secretos en verde el 2026-12-17 (`pnpm -s verify`, código de salida 0), desplegado como `30f30ea0`. La verificación en producción del 2026-12-16 (pagos, planes, Google, IA, portada y blog) está en [STATUS.md](STATUS.md).
 
 Verificación en producción del 2026-11-24 (Fase 2, sin sesión y sin crear cuentas): auditoría gratuita de dnigrowth.com desde el formulario de la portada → completada por la cola al primer intento (92/100); comparación con example.com (71/100); páginas públicas, cabeceras, protecciones y cron en verde. Detalle en la sección «Fase 2 · Activación».
 
-Stripe en real desde el 2026-11-23 22:35 UTC: cuenta «DNI Growth-IA» con `chargesEnabled: true`, catálogo, portal, IVA (Stripe Tax automático) y webhook sincronizados en modo real; `GET /api/v1/public/pricing-status` → `{"paymentsOpen": true}`. Detalle en la sección «Stripe en real».
+Stripe en real desde el 2026-11-23 22:35 UTC: cuenta «DNI Growth-IA» con `chargesEnabled: true`, catálogo, portal, IVA (21 % fijo desde el 2026-12-16; antes, Stripe Tax automático sin países registrados) y webhook sincronizados en modo real; `GET /api/v1/public/pricing-status` → `{"paymentsOpen": true}`. Detalle en la sección «Stripe en real».
 
 Verificación en producción del 2026-11-23 (sesión de la administradora): **180 de 180** lecturas de la API en 4 organizaciones y en el panel de administración → 200; trabajos en segundo plano de 7 días (auditorías, sincronizaciones de Search Console y Analytics, muestreos GEO) todos completados; Stripe en modo prueba sincronizado e idempotente y Stripe Checkout abierto con «DNI Growth · Plan Pro 249,00 €» y «Growth anual 1.296 €» (sin pagar). Resumen por fases en [STATUS.md](STATUS.md).
 

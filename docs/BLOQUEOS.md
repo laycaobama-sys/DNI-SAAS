@@ -28,7 +28,7 @@ La titular confirma que revisó con su abogado las condiciones, la garantía, la
 
 ## 3. IMPORTANTE · IVA y facturas (decisión con tu gestor)
 
-- **Hoy (corregido el 2026-12-16):** se aplica el **21 % fijo** de IVA español en cada pago. Stripe Tax está activo en tu cuenta, pero sin ningún país dado de alta, y así calculaba un **0 %** de IVA. No se llegó a cobrar a nadie sin IVA: no hay ninguna suscripción.
+- **Hoy (corregido el 2026-12-16):** se aplica el **21 % fijo** de IVA español en **todos** los pagos, también a clientes de fuera de España o de Canarias, Ceuta y Melilla. Si te compra alguien a quien no le corresponde, devuélvele el IVA desde Stripe y consúltalo con tu gestor. Stripe Tax está activo en tu cuenta, pero sin ningún país dado de alta, y así calculaba un **0 %** de IVA. No se llegó a cobrar a nadie sin IVA: no hay ninguna suscripción.
 - **DNI Directos** usa la misma cuenta. Sus precios llevan el IVA incluido; pregunta a tu gestor si también depende de ese registro. No lo hemos tocado.
 - **Si quieres vender a otros países de la UE:** da de alta España (y los demás) en *Stripe → Impuestos → Registros*. La plataforma lo detecta sola en una hora y pasa a calcular el IVA por país (~0,5 % por cobro).
 - Añade tu NIF en *Configuración → Facturas → Identificadores fiscales* para que aparezca en las facturas.

@@ -1,10 +1,22 @@
 # Estado del plan maestro — DNI Growth
 
-Última revisión: **2026-11-25** · Producción: https://dnigrowth.com (versión `f14057fe`) · Plan: [PLAN_DNI_GROWTH.md](PLAN_DNI_GROWTH.md) · Pasos de la titular: [BLOQUEOS.md](BLOQUEOS.md) · Detalle con pruebas: [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) · Cambios: [CHANGELOG.md](CHANGELOG.md)
+Última revisión: **2026-12-16** · Producción: https://dnigrowth.com (versión `30f30ea0`) · Plan: [PLAN_DNI_GROWTH.md](PLAN_DNI_GROWTH.md) · Pasos de la titular: [BLOQUEOS.md](BLOQUEOS.md) · Detalle con pruebas: [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) · Cambios: [CHANGELOG.md](CHANGELOG.md)
 
 Leyenda: **Hecho** (funciona de punta a punta y está verificado) · **Parcial** (existe una base que funciona; falta lo que se indica) · **Pendiente** (no empezado) · **Bloqueado** (depende de una acción externa o de la titular).
 
 ## Verificación en producción
+
+**2026-12-16 (planes, IVA, pagos, IA de Google, vídeos, portada 3D y blog; versión `30f30ea0`):**
+- `pnpm verify`: lint, typecheck, **707 pruebas** (2 saltadas), build y escaneo de secretos en verde.
+- **Pagos en Stripe real, sin pagar:** las 8 páginas de pago se abren con su importe y el 21 % de IVA: Starter 59,29 € al mes o 595,32 € al año; Growth 0 € hoy y 156,09 € al mes tras 7 días; Pro 301,29 € o 3.020,16 €; Agency 543,29 € o 5.430,48 €. **Sin probar:** un cobro real con tarjeta.
+- **DNI Directos, sin cambios:** mismos productos, precios, portales y webhook que antes de empezar.
+- Las **28 pantallas** de la organización «DNI Growth» cargan sin errores de red ni textos rotos. En local, además, cada plan (Free, Starter, Growth, Pro y Agency) abre solo lo suyo.
+- **Google de verdad:** Search Console sincronizado con `https://dnigrowth.com/`, 14 clics y 59 impresiones (17 nov–14 dic), y 1 clic y 3 apariciones en la IA de Google.
+- **Visibilidad en IA:** muestreo real en Gemini, 8 de 8 respuestas correctas; la marca aparece en 2.
+- **Auditoría propia** con la aplicación: 66 páginas, 0 hallazgos, 100/100.
+- 66 URLs del sitemap → 200; IndexNow aceptado (202); vídeos, redirecciones y 404 correctos.
+- Lighthouse (móvil): 100 en accesibilidad, buenas prácticas y SEO en `/`, `/precios` y `/herramientas`; rendimiento 61, 75 y 94.
+- Migraciones `0030` y `0031` aplicadas, cada una tras su copia.
 
 **2026-11-25 (Entrega 2, segunda parte: herramientas públicas, landings, comparativa, guía, blog, Meta, páginas que pierden clics e informe mensual; versiones `6c8906bc` y `f14057fe`):**
 - `pnpm verify`: lint, typecheck, **631 pruebas** (2 saltadas), build y escaneo de secretos en verde.
