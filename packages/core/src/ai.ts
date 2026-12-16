@@ -4,7 +4,7 @@
  * conservative policy for image prompts.
  */
 
-export type AiProviderKey = "workers_ai" | "openrouter" | "gemini" | "groq";
+export type AiProviderKey = "claude" | "workers_ai" | "openrouter" | "gemini" | "groq";
 
 export interface TextModel {
   provider: AiProviderKey;
@@ -27,6 +27,16 @@ export interface TextModel {
 export const WORKERS_AI_TEXT_MODELS: TextModel[] = [
   { provider: "workers_ai", model: "@cf/google/gemma-4-26b-a4b-it", inputPerM: 0.1, outputPerM: 0.3, thinkingSwitch: true },
   { provider: "workers_ai", model: "@cf/zai-org/glm-4.7-flash", inputPerM: 0.0605, outputPerM: 0.4, thinkingSwitch: true },
+];
+
+/**
+ * Claude models allowed as the first engine (Anthropic list prices per 1M tokens, 2026-11). Mid-range and
+ * small models only: Opus is left out on purpose (owner's decision, 2026-12-16). Needs ANTHROPIC_API_KEY.
+ */
+export const CLAUDE_TEXT_MODEL_DEFAULT = "claude-sonnet-5-5";
+export const CLAUDE_MODELS: TextModel[] = [
+  { provider: "claude", model: "claude-sonnet-5-5", inputPerM: 2, outputPerM: 10, reasoning: true },
+  { provider: "claude", model: "claude-haiku-5-5", inputPerM: 0.1, outputPerM: 0.5, reasoning: true },
 ];
 
 /** Workers AI bills $0.011 per 1,000 Neurons; 10,000 Neurons/day are free (resets 00:00 UTC). */

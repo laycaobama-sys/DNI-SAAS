@@ -20,10 +20,10 @@ ai.get("/ai/status", requireScope("ai:use"), async (c) => {
   const s = await aiStatus(c.env);
   if (await isPlatformAdmin(c.env, c.get("user") ?? null)) return c.json(s);
   // Customers: «IA DNI Growth» availability only — no engines, models, budgets or costs.
-  const fallback = s.groq || s.gemini || (s.openRouter && s.openRouterUsable);
+  const fallback = (s.claude && s.claudeTodayUsd < s.claudeDailyCapUsd && s.claudeMonthUsd < s.claudeMonthlyCapUsd) || s.groq || s.gemini || (s.openRouter && s.openRouterUsable);
   return c.json({
     engine: "IA DNI Growth",
-    available: s.workersAi || s.groq || s.gemini || s.openRouter,
+    available: s.claude || s.workersAi || s.groq || s.gemini || s.openRouter,
     images: s.images,
     capacityReached: s.budgetExhausted && !fallback,
     resetsAt: s.resetsAt,

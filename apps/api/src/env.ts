@@ -47,6 +47,13 @@ export interface Env {
   GOOGLE_CLIENT_SECRET?: string;
   /** Meta app secret (wrangler secret put META_APP_SECRET). Never logged, never sent to the browser. */
   META_APP_SECRET?: string;
+  /** Secret: Anthropic API key. With it, Claude is the first engine of the AI service; without it, the free chain answers. */
+  ANTHROPIC_API_KEY?: string;
+  /** Claude model (allow-list CLAUDE_MODELS; default claude-sonnet-5-5), effort (low|medium|high) and spending caps in USD. */
+  CLAUDE_TEXT_MODEL?: string;
+  CLAUDE_EFFORT?: string;
+  CLAUDE_DAILY_BUDGET_USD?: string;
+  CLAUDE_MONTHLY_BUDGET_USD?: string;
   OPENROUTER_API_KEY?: string;
   GEMINI_API_KEY?: string;
   /** Optional free Groq key (secret). If present, Groq is the first free fallback after Workers AI. */

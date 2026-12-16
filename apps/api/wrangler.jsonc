@@ -80,6 +80,12 @@
     "GEMINI_MODEL": "gemini-3.8-flash",
     // Free model used only when the main one is overloaded (5xx); each sample stores who answered.
     "GEMINI_FALLBACK_MODEL": "gemini-3.5-flash-lite",
+    // Claude (Anthropic API): first engine of the AI service when the secret ANTHROPIC_API_KEY exists. It is the
+    // only paid provider: these caps (USD) are reserved before each call; once spent, the free chain answers.
+    "CLAUDE_TEXT_MODEL": "claude-sonnet-5-5",
+    "CLAUDE_EFFORT": "medium",
+    "CLAUDE_DAILY_BUDGET_USD": "0.50",
+    "CLAUDE_MONTHLY_BUDGET_USD": "10",
     "AI_DAILY_BUDGET_USD": "0.10",
     // Free fallbacks of the AI service (each only if its secret exists): Groq, then Gemini (free tier).
     "GROQ_DAILY_REQUESTS": "900",

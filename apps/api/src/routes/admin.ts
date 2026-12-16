@@ -123,7 +123,7 @@ admin.post("/ai/models/health-check", async (c) => {
  * never returned or logged: only provider, model, latency and the error code.
  */
 admin.post("/ai/providers/test", async (c) => {
-  const { provider } = await parseBody(c, z.strictObject({ provider: z.enum(["workers_ai", "groq", "gemini"]) }));
+  const { provider } = await parseBody(c, z.strictObject({ provider: z.enum(["claude", "workers_ai", "groq", "gemini"]) }));
   await rateLimit(c.env.DB, "ai-provider-test", 20, 86400);
   const user = c.get("user")!;
   let out: { ok: boolean; provider: string; model?: string; latencyMs: number; error?: string };
