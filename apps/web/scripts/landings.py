@@ -353,8 +353,8 @@ def ld(p, faq):
             "name": p["h1"],
             "description": p["desc"],
             "inLanguage": "es-ES",
-            "isPartOf": {"@type": "WebSite", "@id": "__SITE_URL__/#website", "name": "DNI Growth", "url": "__SITE_URL__/"},
-            "publisher": {"@type": "Organization", "@id": "__SITE_URL__/#organization", "name": "DNI Growth", "url": "__SITE_URL__/"},
+            "isPartOf": {"@type": "WebSite", "@id": "__SITE_URL__/#web", "name": "DNI Growth", "url": "__SITE_URL__/"},
+            "publisher": {"@type": "Organization", "@id": "__SITE_URL__/#org", "name": "DNI Growth", "url": "__SITE_URL__/"},
         },
         {"@type": "BreadcrumbList", "itemListElement": crumbs},
     ]

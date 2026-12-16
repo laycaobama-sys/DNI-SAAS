@@ -90,7 +90,7 @@ export const PRICING_ROWS: PricingRow[] = [
   row("Informe de auditoría y briefs (HTML/Markdown)", ["✓", "✓", "✓", "✓", "✓"]),
   row("Borradores de artículos al mes (revisión humana)", ["1 de prueba", "8", "30", "60", "30 por web"], "partial", "Content Studio redacta con IA y siempre pide revisión humana antes de aprobar. Proveedores en /subencargados."),
   row("Publicación en tu blog o CMS", ["—", "✓", "✓", "✓", "✓"], "partial", "WordPress: se conecta con una contraseña de aplicación y publica solo lo aprobado; con el plugin gratuito también envía el título, la descripción SEO y los datos estructurados. También Ghost y un webhook firmado (Webflow a través de Make o Zapier). Shopify y Webflow directo están en desarrollo (mientras, exportación HTML/Markdown)."),
-  row("Actualización de artículos que pierden tráfico", ["—", "—", "✓", "✓", "✓"], "building"),
+  row("Actualización de artículos que pierden tráfico", ["—", "—", "✓", "✓", "✓"], "partial", "Detecta con tu Search Console las páginas que pierden clics y prepara un borrador con su texto para actualizarlo. El cambio en tu web lo aplicas tú."),
   row("Google Search Console (solo lectura)", ["✓", "✓", "✓", "✓", "✓"]),
   row("Google Analytics 4 (solo lectura)", ["—", "✓", "✓", "✓", "✓"]),
   row("Visibilidad en IA (prompts en seguimiento)", ["—", "10", "30", "100", "30 por web"], "partial", "Muestreo con Gemini; ChatGPT, Claude y Perplexity se añadirán cuando estén conectados."),
@@ -99,7 +99,7 @@ export const PRICING_ROWS: PricingRow[] = [
   row("Vídeos y piezas sociales", ["—", "4/mes", "12/mes", "30/mes", "12 por web"], "partial", "Estudio de vídeo en el navegador."),
   row("Publicación programada en Facebook e Instagram (con aprobación)", ["—", "✓", "✓", "✓", "✓"], "building", "Construida y en pruebas con nuestras propias cuentas; se abre a todos los clientes cuando Meta apruebe la app."),
   row("CRM y atribución de clic a venta", ["—", "—", "✓", "✓", "✓"], "partial", "Atribución con el valor de venta que declaras en el CRM."),
-  row("Informe mensual", ["—", "✓", "✓", "Con tu marca", "Marca blanca"], "partial", "Exportación desde Informes; el envío automático por email está en desarrollo."),
+  row("Informe mensual", ["—", "✓", "✓", "Con tu marca", "Marca blanca"], "partial", "Resumen automático por email los primeros días de cada mes y exportación desde Informes. El email no lleva todavía tu logotipo."),
   row("Portal de cliente con marca blanca", ["—", "—", "—", "—", "✓"], "partial", "Organizaciones de cliente con tu marca; el dominio propio está en desarrollo."),
   row("Soporte", ["Email", "Email 48 h", "Email 24 h", "Prioritario", "Prioritario"]),
 ];

@@ -33,7 +33,9 @@ describe("public prices come from the single catalogue", () => {
     expect(ld).not.toMatch(/aggregateRating|review/i);
     expect(ld.slice(ld.indexOf(">") + 1, ld.lastIndexOf("</script>"))).not.toContain("<");
     const data = JSON.parse(ld.replace(/^<script[^>]*>/, "").replace(/<\/script>$/, ""));
-    expect(data.offers.map((o: { price: string }) => o.price)).toEqual(PLAN_OFFERS.filter((o) => o.monthly > 0).map((o) => o.monthly.toFixed(2)));
+    const offers = data["@graph"][0].offers;
+    expect(offers.offers.map((o: { price: string }) => o.price)).toEqual(PLAN_OFFERS.map((o) => o.monthly.toFixed(2)));
+    expect([offers.lowPrice, offers.highPrice]).toEqual(["0.00", "449.00"]);
   });
 
   it("the pages carry the build markers and nothing is left unfilled", () => {

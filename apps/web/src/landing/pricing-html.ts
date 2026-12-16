@@ -60,23 +60,48 @@ export function pricingTableHtml(): string {
   return `<table class="pt">${head}<tbody>${body}</tbody></table>`;
 }
 
-/** JSON-LD Product offers built from the same catalogue (no ratings, no reviews). */
-export function pricingJsonLd(siteUrl: string): string {
-  const data = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: "DNI Growth",
-    description: "Software de crecimiento digital con IA: auditoría SEO técnica, GEO y AEO con evidencia, plan de crecimiento y borradores revisables.",
-    brand: { "@type": "Brand", name: "DNI Growth" },
-    url: `${siteUrl}/precios`,
-    offers: PLAN_OFFERS.filter((o) => o.monthly > 0).map((o) => ({
+/** AggregateOffer with one Offer per plan, from the same catalogue (no ratings, no reviews). */
+export function offersLd(siteUrl: string) {
+  const prices = PLAN_OFFERS.map((o) => o.monthly);
+  return {
+    "@type": "AggregateOffer",
+    priceCurrency: "EUR",
+    lowPrice: Math.min(...prices).toFixed(2),
+    highPrice: Math.max(...prices).toFixed(2),
+    offerCount: PLAN_OFFERS.length,
+    offers: PLAN_OFFERS.map((o) => ({
       "@type": "Offer",
       name: o.name,
+      description: o.tagline,
       price: o.monthly.toFixed(2),
       priceCurrency: "EUR",
+      availability: "https://schema.org/InStock",
       url: `${siteUrl}/precios`,
       priceSpecification: { "@type": "UnitPriceSpecification", price: o.monthly.toFixed(2), priceCurrency: "EUR", unitText: "MONTH", valueAddedTaxIncluded: false },
     })),
+  };
+}
+
+/** JSON-LD of /precios: the software with its plans, and the questions the page already shows. */
+export function pricingJsonLd(siteUrl: string, html = ""): string {
+  const decode = (t: string) => t.replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim();
+  const faq = [...html.matchAll(/<details><summary>([^]*?)<\/summary><p>([^]*?)<\/p><\/details>/g)].map((m) => ({ "@type": "Question", name: decode(m[1]!), acceptedAnswer: { "@type": "Answer", text: decode(m[2]!) } }));
+  const data = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "@id": `${siteUrl}/#software`,
+        name: "DNI Growth",
+        description: "Software de crecimiento digital con IA: auditoría SEO técnica, GEO y AEO con evidencia, plan de crecimiento y borradores revisables.",
+        applicationCategory: "BusinessApplication",
+        operatingSystem: "Web",
+        url: `${siteUrl}/precios`,
+        offers: offersLd(siteUrl),
+        publisher: { "@type": "Organization", "@id": `${siteUrl}/#org`, name: "DNI Growth", url: `${siteUrl}/` },
+      },
+      ...(faq.length ? [{ "@type": "FAQPage", mainEntity: faq }] : []),
+    ],
   };
   return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
 }
@@ -86,5 +111,7 @@ export function fillPricing(html: string, siteUrl: string): string {
     .replace("<!--PRICING:LANDING_PLANS-->", landingPlansHtml())
     .replace("<!--PRICING:PLANS-->", pricingPlansHtml())
     .replace("<!--PRICING:TABLE-->", pricingTableHtml())
-    .replace("<!--PRICING:JSONLD-->", pricingJsonLd(siteUrl));
+    .replace("<!--PRICING:JSONLD-->", () => pricingJsonLd(siteUrl, html))
+    .replace("__PRICING_OFFERS__", () => JSON.stringify(offersLd(siteUrl)))
+    .replace("__FEATURE_LIST__", () => JSON.stringify(PRICING_ROWS.filter((r) => r.status === "available" && r.values.free !== "—").map((r) => r.label)));
 }

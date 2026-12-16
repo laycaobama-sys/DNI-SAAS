@@ -49,8 +49,8 @@ function sameOrigin(c: Context<AppEnv>) {
   if (origin && origin !== new URL(c.req.url).origin && origin !== c.env.APP_ORIGIN) throw new ApiError(403, "origin_not_allowed", "Origen no permitido.");
 }
 
-async function guard(c: Context<AppEnv>, cost = 1) {
-  sameOrigin(c);
+async function guard(c: Context<AppEnv>, cost = 1, anyOrigin = false) {
+  if (!anyOrigin) sameOrigin(c);
   const ip = (await hashIp(c.env, c.req.header("cf-connecting-ip"))) ?? "noip";
   for (let i = 0; i < cost; i++) {
     await rateLimit(c.env.DB, `ptools:ip:${ip}`, IP_PER_HOUR, 3600);
@@ -226,10 +226,12 @@ publicTools.post("/tools/keyword-gap", small, async (c) => {
 });
 
 // ── Readiness for AI assistants ───────────────────────────────────────────────────────────────────
-publicTools.post("/tools/ai-readiness", small, async (c) => {
-  const { url } = await parseBody(c, UrlInput);
+publicTools.post("/tools/ai-readiness", small, async (c) => c.json(await checkAiReadiness(c, (await parseBody(c, UrlInput)).url)));
+
+/** One check with the same limits and SSRF rules for the web form and the public MCP server (routes/mcp.ts). */
+export async function checkAiReadiness(c: Context<AppEnv>, url: string) {
   const u = target(url);
-  await guard(c);
+  await guard(c, 1, c.req.path === "/mcp");
   const resolve = memoResolver(c.get("deps").resolve);
   const fetchImpl = toolFetch(c);
   /** found = text file; missing = 404/410 or an HTML page instead of the file; unknown = could not tell. */
@@ -257,5 +259,5 @@ publicTools.post("/tools/ai-readiness", small, async (c) => {
     robotsUnknown: robotsTxt.unknown,
     llmsUnknown: llmsTxt.unknown,
   });
-  return c.json({ url: page?.finalUrl ?? u.toString(), ...report, checkedAt: new Date().toISOString() });
-});
+  return { url: page?.finalUrl ?? u.toString(), ...report, checkedAt: new Date().toISOString() };
+}

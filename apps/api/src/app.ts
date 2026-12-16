@@ -26,6 +26,7 @@ import { analytics } from "./routes/analytics";
 import { geo } from "./routes/geo";
 import { reports } from "./routes/reports";
 import { searchConsole } from "./routes/searchConsole";
+import { registerMcp } from "./routes/mcp";
 import { registerPublicBlog, siteBlog } from "./routes/site-blog";
 import { registerStatusPage } from "./routes/status-page";
 import { registerMetaPublic, social } from "./routes/social";
@@ -202,6 +203,9 @@ export function createApp(deps: Deps) {
   app.get("/BingSiteAuth.xml", (c) => c.body(BING_SITE_AUTH, 200, { "content-type": "application/xml; charset=utf-8" }));
   // IndexNow key file (public by design: it only proves the site owns the key used to ping search engines).
   app.get(`/${INDEXNOW_KEY}.txt`, (c) => c.text(INDEXNOW_KEY));
+
+  // Public read-only MCP server for AI assistants.
+  registerMcp(app);
 
   // Public blog fed by Content Studio and the dynamic sitemap (ADR 0020).
   registerPublicBlog(app);

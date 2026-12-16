@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { del, fmtDate, post, put, timeAgo, ApiError } from "../lib/api";
 import { useApi } from "../lib/hooks";
 import { Badge, Button, Card, EmptyState, ErrorState, MetricCard, Notice, PageHeader, Select, Spinner } from "../ui";
@@ -89,7 +89,22 @@ function TopTable({ title, rows, kind }: { title: string; rows: any[]; kind: "qu
   );
 }
 
-function DecliningCard({ data }: { data: any }) {
+function DecliningCard({ data, orgId }: { data: any; orgId: string }) {
+  const nav = useNavigate();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState<ApiError | null>(null);
+  const update = async (url: string) => {
+    setBusy(url);
+    setErr(null);
+    try {
+      const r = await post<{ id: string }>(`/orgs/${orgId}/content/from-page`, { url });
+      nav(`/o/${orgId}/content/${r.id}`);
+    } catch (e) {
+      setErr(e instanceof ApiError ? e : new ApiError(0, "error", "No se ha podido crear el borrador."));
+    } finally {
+      setBusy(null);
+    }
+  };
   if (!data) {
     return (
       <Card title="Páginas que pierden clics" subtitle="Comparación de 28 días con los 28 anteriores">
@@ -120,12 +135,15 @@ function DecliningCard({ data }: { data: any }) {
                 Impresiones {nf.format(d.impressionsBefore)} → {nf.format(d.impressionsNow)} · posición {pos(d.positionBefore)} → {d.positionNow === null ? "—" : pos(d.positionNow)}
               </p>
               <p className="mt-1 text-sm">{d.advice}</p>
+              <Button variant="ghost" className="mt-2" onClick={() => void update(d.page)} loading={busy === d.page} disabled={!!busy}>
+                Preparar actualización
+              </Button>
             </li>
           ))}
         </ul>
       )}
       <p className="mt-3 text-xs text-mute">
-        {data.rule}. Fuente: {data.source}. Se calcula sin IA y estos datos no se envían a ningún modelo. Una bajada puede ser estacional: compárala con el mismo mes del año anterior en Search Console.
+        «Preparar actualización» copia el texto actual de tu página en un borrador, sin IA ni créditos, para que lo pongas al día. {data.rule}. Fuente: {data.source}. Se calcula sin IA y estos datos no se envían a ningún modelo. Una bajada puede ser estacional: compárala con el mismo mes del año anterior en Search Console.
       </p>
     </Card>
   );
@@ -458,7 +476,7 @@ export function SearchConsolePage() {
                 <TopTable title="Páginas principales" rows={report.topPages} kind="page" />
               </div>
 
-              <DecliningCard data={report.declining} />
+              <DecliningCard data={report.declining} orgId={orgId!} />
 
               <Card title="Cómo leer estos datos">
                 <ul className="list-disc space-y-1 pl-5 text-sm text-mute">

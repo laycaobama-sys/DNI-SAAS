@@ -8,6 +8,7 @@ import { log, nowIso, uuid } from "./util";
  * the platform funnel only; tenants never read this table. Nothing here may throw into a business flow.
  */
 export const PRODUCT_EVENTS = [
+  "ai_referral",
   "audit_started",
   "audit_teaser_viewed",
   "signup",
@@ -27,6 +28,7 @@ export const isProductEvent = (v: unknown): v is ProductEvent => typeof v === "s
 
 /** Spanish labels and funnel stage for the platform console. Churn events are shown apart from the funnel. */
 export const PRODUCT_EVENT_INFO: Record<ProductEvent, { label: string; stage: "funnel" | "churn" }> = {
+  ai_referral: { label: "Visita desde un asistente de IA", stage: "funnel" },
   audit_started: { label: "Auditoría iniciada", stage: "funnel" },
   audit_teaser_viewed: { label: "Avance de auditoría visto", stage: "funnel" },
   signup: { label: "Registro", stage: "funnel" },
@@ -46,6 +48,7 @@ export const PRODUCT_EVENT_INFO: Record<ProductEvent, { label: string; stage: "f
  * console, so a zero is never mistaken for «nobody did it».
  */
 export const INSTRUMENTED: Partial<Record<ProductEvent, string>> = {
+  ai_referral: "navegador: enlace desde ChatGPT, Perplexity, Gemini, Copilot, Claude u otro asistente (los que no envían su dirección no se pueden contar)",
   audit_started: "servidor: auditoría gratuita sin cuenta y análisis creado en la app · navegador: portada sin conexión con la API",
   audit_teaser_viewed: "navegador: página /auditoria/{id} con el resultado",
   signup: "servidor: registro con correo o con Google",

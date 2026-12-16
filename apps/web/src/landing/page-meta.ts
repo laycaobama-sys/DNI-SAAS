@@ -43,8 +43,8 @@ export function fillPageMeta(html: string, siteUrl: string): string {
       name: title,
       ...(description ? { description } : {}),
       inLanguage: "es-ES",
-      isPartOf: { "@type": "WebSite", "@id": `${siteUrl}/#website`, name: "DNI Growth", url: `${siteUrl}/` },
-      publisher: { "@type": "Organization", "@id": `${siteUrl}/#organization`, name: "DNI Growth", url: `${siteUrl}/`, logo: `${siteUrl}/icon-512.png` },
+      isPartOf: { "@type": "WebSite", "@id": `${siteUrl}/#web`, name: "DNI Growth", url: `${siteUrl}/` },
+      publisher: { "@type": "Organization", "@id": `${siteUrl}/#org`, name: "DNI Growth", url: `${siteUrl}/`, logo: `${siteUrl}/icon-512.png` },
     };
     extra += `\n    <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\u003c")}</script>`;
   }

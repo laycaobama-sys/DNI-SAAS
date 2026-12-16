@@ -367,7 +367,7 @@ def ld(tool_name, desc, path, faq):
             "inLanguage": "es-ES",
             "isAccessibleForFree": True,
             "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
-            "publisher": {"@type": "Organization", "@id": "__SITE_URL__/#organization", "name": "DNI Growth", "url": "__SITE_URL__/"},
+            "publisher": {"@type": "Organization", "@id": "__SITE_URL__/#org", "name": "DNI Growth", "url": "__SITE_URL__/"},
         },
         {
             "@type": "BreadcrumbList",
@@ -425,8 +425,12 @@ hub_ld = json.dumps(
         "name": "Herramientas SEO y GEO gratuitas",
         "url": "__SITE_URL__/herramientas",
         "inLanguage": "es-ES",
-        "hasPart": [{"@type": "WebApplication", "name": t["title"], "url": f"__SITE_URL__/herramientas/{t['slug']}"} for t in TOOLS],
-        "publisher": {"@type": "Organization", "@id": "__SITE_URL__/#organization", "name": "DNI Growth", "url": "__SITE_URL__/"},
+        "mainEntity": {
+            "@type": "ItemList",
+            "numberOfItems": len(TOOLS),
+            "itemListElement": [{"@type": "ListItem", "position": i, "name": t["title"], "url": f"__SITE_URL__/herramientas/{t['slug']}"} for i, t in enumerate(TOOLS, 1)],
+        },
+        "publisher": {"@type": "Organization", "@id": "__SITE_URL__/#org", "name": "DNI Growth", "url": "__SITE_URL__/"},
     },
     ensure_ascii=False,
 )

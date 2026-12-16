@@ -2,16 +2,20 @@ import { Hono, type Context } from "hono";
 import {
   buildContentMessages,
   buildFindingDraft,
+  buildPageUpdateDraft,
   checkDraft,
   CONTENT_KIND_INFO,
   ContentCreateInput,
   ContentFromFindingInput,
+  ContentFromPageInput,
   ContentManualInput,
   ContentReviewInput,
   ContentUpdateInput,
   manualDraftBody,
   markdownToSafeHtml,
+  planIncludes,
   RULES,
+  safeFetch,
   sanitizeUntrusted,
   type ContentKind,
 } from "@dni/core";
@@ -224,6 +228,51 @@ content.post("/content/from-finding", requireScope("content:write"), async (c) =
       .bind(id, t.orgId, crawl.brand_id, draft.kind, draft.title, draft.keyword, JSON.stringify(brief), draft.bodyMd, t.userId, now, now),
     db.prepare("INSERT INTO content_versions (id, organization_id, content_id, version, title, body_md, source, created_by) VALUES (?, ?, ?, 1, ?, ?, 'human', ?)").bind(uuid(), t.orgId, id, draft.title, draft.bodyMd, t.userId),
     auditStmt(db, { organizationId: t.orgId, actorUserId: t.userId, action: "content.from_finding", entityType: "content_item", entityId: id, after: { crawlId: crawl.id, ruleKey: input.ruleKey, urls: draft.finding.urls.length }, requestId: c.get("requestId") }),
+  ]);
+  return c.json(view(await load(db, t.orgId, id)), 201);
+});
+
+/**
+ * Draft to update a page that loses clicks in Search Console (Growth and above). The page must be in the
+ * organisation's own Search Console data, so this can never be used to copy somebody else's article. No AI and
+ * no credits; Search Console figures are not written into the draft.
+ */
+content.post("/content/from-page", requireScope("content:write"), async (c) => {
+  const t = c.get("tenant");
+  const db = c.env.DB;
+  const plan = await orgPlan(db, t.orgId);
+  if (!planIncludes(plan.code, "automations")) throw new ApiError(403, "plan_required", "Actualizar artículos que pierden tráfico está incluido desde el plan Growth.");
+  await rateLimit(db, `content-page:${t.orgId}:${t.userId}`, 20, 3600);
+  const { url } = await parseBody(c, ContentFromPageInput);
+  const own = await db
+    .prepare("SELECT 1 AS ok FROM gsc_page_prev WHERE organization_id = ?1 AND key = ?2 UNION ALL SELECT 1 FROM gsc_top_rows WHERE organization_id = ?1 AND dimension = 'page' AND key = ?2 LIMIT 1")
+    .bind(t.orgId, url)
+    .first();
+  if (!own) throw new ApiError(404, "not_found", "Esa página no está en los datos de tu Search Console.");
+  const existing = await db.prepare("SELECT id FROM content_items WHERE organization_id = ? AND status = 'draft' AND json_extract(brief_json, '$.updateOf') = ? LIMIT 1").bind(t.orgId, url).first<{ id: string }>();
+  if (existing) return c.json({ ...view(await load(db, t.orgId, existing.id)), reused: true }, 200);
+  let html: string;
+  try {
+    const { resolve, fetchImpl } = c.get("deps");
+    const r = await safeFetch(url, { resolve, fetchImpl, userAgent: "DNIGrowthBot/1.0 (+https://dnigrowth.com)", timeoutMs: 12_000, maxBytes: 1_500_000, maxRedirects: 4 });
+    if (r.status >= 400 || !/html/.test(r.contentType)) throw new Error("not_html");
+    html = r.body;
+  } catch {
+    throw new ApiError(422, "page_unreachable", "No hemos podido leer la página. Comprueba que se abre sin iniciar sesión y vuelve a intentarlo.");
+  }
+  const draft = buildPageUpdateDraft(html, url);
+  const brand = await db.prepare("SELECT id FROM brands WHERE organization_id = ? ORDER BY created_at DESC LIMIT 1").bind(t.orgId).first<{ id: string }>();
+  const id = uuid();
+  const now = nowIso();
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO content_items (id, organization_id, brand_id, kind, title, keyword, audience, brief_json, body_md, status, version, provider, model, credits, created_by, created_at, updated_at)
+         VALUES (?, ?, ?, 'blog_article', ?, '', '', ?, ?, 'draft', 1, NULL, NULL, 0, ?, ?, ?)`,
+      )
+      .bind(id, t.orgId, brand?.id ?? null, draft.title, JSON.stringify({ origin: "page_update", updateOf: url, generatedWith: { method: "deterministic", engine: "Copia de tu página (sin IA)" } }), draft.bodyMd, t.userId, now, now),
+    db.prepare("INSERT INTO content_versions (id, organization_id, content_id, version, title, body_md, source, created_by) VALUES (?, ?, ?, 1, ?, ?, 'human', ?)").bind(uuid(), t.orgId, id, draft.title, draft.bodyMd, t.userId),
+    auditStmt(db, { organizationId: t.orgId, actorUserId: t.userId, action: "content.from_page", entityType: "content_item", entityId: id, after: { url }, requestId: c.get("requestId") }),
   ]);
   return c.json(view(await load(db, t.orgId, id)), 201);
 });

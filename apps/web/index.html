@@ -37,8 +37,14 @@
             "@id": "__SITE_URL__/#org",
             "name": "DNI Growth",
             "url": "__SITE_URL__/",
-            "logo": "__SITE_URL__/icon-512.png",
-            "description": "Software SaaS de crecimiento digital con IA: SEO, GEO, AEO, anuncios, landing pages y CRM.",
+            "logo": { "@type": "ImageObject", "url": "__SITE_URL__/icon-512.png", "width": 512, "height": 512 },
+            "description": "Software en español para pymes y agencias: auditoría SEO con evidencia, visibilidad en asistentes de IA, contenido con aprobación humana, páginas de captación y CRM.",
+            "foundingDate": "2026-11",
+            "areaServed": "ES",
+            "knowsLanguage": "es",
+            "address": { "@type": "PostalAddress", "addressCountry": "ES" },
+            "contactPoint": { "@type": "ContactPoint", "contactType": "customer support", "email": "soporte@dnigrowth.com", "availableLanguage": "es" },
+            "knowsAbout": ["SEO", "GEO", "AEO", "Visibilidad en asistentes de IA", "Google Search Console"],
             "parentOrganization": {
               "@type": "Organization",
               "@id": "https://ibraguimovstudio.com/#studio",
@@ -56,12 +62,14 @@
           },
           {
             "@type": "SoftwareApplication",
+            "@id": "__SITE_URL__/#software",
             "name": "DNI Growth",
             "applicationCategory": "BusinessApplication",
             "operatingSystem": "Web",
             "url": "__SITE_URL__/",
             "description": "Auditoría técnica SEO, GEO y AEO con evidencia por URL, perfil de marca verificable y plan de crecimiento editable de 30 días.",
-            "offers": { "@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "EUR" },
+            "offers": __PRICING_OFFERS__,
+            "featureList": __FEATURE_LIST__,
             "publisher": { "@id": "__SITE_URL__/#org" }
           },
           {
@@ -134,8 +142,8 @@
             <p>Encontramos lo que frena a tu web en Google y lo ordenamos por lo que más pesa. Empiezas por lo importante.</p>
           </li>
           <li class="benefit reveal">
-            <h3>Que ChatGPT te recomiende</h3>
-            <p>Preparamos tu web para que los asistentes con IA entiendan quién eres y puedan citarte. No se puede garantizar, pero sí comprobar con muestras.</p>
+            <h3>Que la IA te entienda y pueda citarte</h3>
+            <p>Preparamos tu web para que ChatGPT, Gemini y otros asistentes sepan quién eres. Nadie puede garantizar que te citen; lo comprobamos con muestras, hoy en Gemini.</p>
           </li>
           <li class="benefit reveal">
             <h3>Sabes qué ventas vienen de orgánico</h3>
@@ -386,7 +394,12 @@
         <a href="/sectores/restaurantes">Restaurantes</a>
         <a href="/sectores/inmobiliarias">Inmobiliarias</a>
         <a href="/sectores/reformas">Reformas</a>
-        <a href="/comparativa/babylovegrowth">Comparativa con BabyLoveGrowth</a>
+        <a href="/comparativas">Comparativas</a>
+        <a href="/comparativa/semrush">Alternativa a Semrush</a>
+        <a href="/comparativa/babylovegrowth">Alternativa a BabyLoveGrowth</a>
+        <a href="/glosario">Glosario SEO, GEO y AEO</a>
+        <a href="/novedades">Novedades</a>
+        <a href="/sobre-nosotros">Sobre nosotros</a>
         <a href="/seguridad">Seguridad</a>
         <a href="/estado">Estado del servicio</a>
         <a href="/#contacto">Contacto</a>
@@ -395,6 +408,7 @@
         <a href="/legal/condiciones">Condiciones de uso</a>
         <a href="/legal/garantia">Garantía</a>
         <a href="/legal/eliminacion-datos">Eliminación de datos</a>
+        <a href="/para-asistentes-ia">Para asistentes de IA</a>
         <a href="/llms.txt">llms.txt</a>
       </nav>
       <p class="footer-copy">© <span data-year>2026</span> DNI Growth · Un producto de <a href="https://ibraguimovstudio.com/" target="_blank" rel="noopener">Ibraguimov Studio</a> · Actualizado __BUILD_DATE__</p>

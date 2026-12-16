@@ -125,6 +125,9 @@ export const ContentFromFindingInput = z.strictObject({
   crawlId: z.uuid(),
   ruleKey: z.string().regex(/^[a-z][a-z0-9_]{1,40}$/),
 });
+/** Draft to update a page of the customer's own web that loses clicks (text of the page, no AI). */
+export const ContentFromPageInput = z.strictObject({ url: z.string().trim().min(8).max(2000) });
+
 /** Blank structured draft written by hand (works with AI off or the quota spent). */
 export const ContentManualInput = z.strictObject({
   kind: z.enum(CONTENT_KINDS),
