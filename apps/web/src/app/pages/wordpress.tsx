@@ -42,12 +42,7 @@ export function WordPressCard({ orgId, contentId, kind, status, version }: { org
   const [ok, setOk] = useState<string | null>(null);
 
   if (!(WP_PUBLISHABLE_KINDS as readonly string[]).includes(kind)) return null;
-  if (res.error?.code === "plan_required")
-    return (
-      <Card title="Publicar en WordPress">
-        <p className="text-sm text-mute">Incluido desde el plan Starter: conecta tu WordPress y publica lo aprobado sin copiar y pegar.</p>
-      </Card>
-    );
+  if (res.error?.code === "plan_required") return null; // not in this plan: nothing to show
   if (res.loading || !res.data) return null;
   const conn = res.data.wordpress;
   const pub = res.data.publication;
@@ -232,12 +227,7 @@ export function WordPressPluginPanel({ orgId }: { orgId: string }) {
   const [err, setErr] = useState<ApiError | null>(null);
   const [ok, setOk] = useState<string | null>(null);
 
-  if (info.error?.code === "plan_required")
-    return (
-      <Card title="Correcciones técnicas en WordPress">
-        <p className="text-sm text-mute">Incluido desde el plan Starter: con el plugin «DNI Growth Connector» aplicas títulos, descripciones, datos estructurados y llms.txt en tu WordPress, y los deshaces con un clic.</p>
-      </Card>
-    );
+  if (info.error?.code === "plan_required") return null; // not in this plan: nothing to show
   if (info.loading && !info.data) return <Spinner />;
   const d = info.data;
   const installed = d?.installed ?? null;

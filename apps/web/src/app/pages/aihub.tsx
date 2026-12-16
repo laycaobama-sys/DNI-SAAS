@@ -590,7 +590,7 @@ function CustomerAiPage() {
       />
       {usage.error && <ErrorState error={usage.error} onRetry={usage.reload} />}
       {usage.data ? <UsageMeters orgId={orgId} usage={{ ...usage.data, items: ai }} /> : <Skeleton className="h-40" />}
-      <Card title="Actividad reciente" subtitle={activity.data ? `${activity.data.totals?.ok ?? 0} respuestas en los últimos 30 días` : undefined}>
+      <Card title="Actividad reciente" subtitle={activity.data ? `${activity.data.totals?.ok ?? 0} ${activity.data.totals?.ok === 1 ? "respuesta" : "respuestas"} en los últimos 30 días` : undefined}>
         {activity.error ? (
           <ErrorState error={activity.error} onRetry={activity.reload} />
         ) : !activity.data ? (

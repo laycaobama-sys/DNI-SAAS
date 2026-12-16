@@ -14,7 +14,8 @@ export class ApiError extends Error {
   }
 }
 
-export const notFound = (what = "Recurso") => new ApiError(404, "not_found", `${what} no encontrado.`);
+const FEMININE = /(?:a|ión|dad|Landing|Keyword)$/;
+export const notFound = (what = "Recurso") => new ApiError(404, "not_found", `${what} no ${FEMININE.test(what.split(" ")[0]!) ? "encontrada" : "encontrado"}.`);
 export const forbidden = (msg = "No tienes permiso para esta acción.") => new ApiError(403, "forbidden", msg);
 export const unauthorized = () => new ApiError(401, "unauthorized", "Inicia sesión para continuar.");
 

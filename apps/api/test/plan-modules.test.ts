@@ -295,6 +295,9 @@ describe("the limits each plan applies are at least what /precios sells", () => 
         expect(row, label).toBeDefined();
         const n = sold(row.values[offer.code], limits.brands ?? 1);
         if (n !== null) expect(limits[key] ?? 0, `${offer.code} · ${label}: vendido ${row.values[offer.code]}, límite ${key}=${limits[key]}`).toBeGreaterThanOrEqual(n);
+        // One figure everywhere: what the app shows is what the page sells. Two count something else: video projects are a
+        // total, not a monthly quota, and tracked prompts are question × engine.
+        if (n !== null && !["videoProjects", "trackedPrompts"].includes(key)) expect(limits[key], `${offer.code} · ${label}`).toBe(n);
       }
     }
   });

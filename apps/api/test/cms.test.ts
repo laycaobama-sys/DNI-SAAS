@@ -138,7 +138,7 @@ describe("WordPress: connection", () => {
     // Discovery (no credentials) happens before any authenticated call.
     expect(calls[0]).toMatchObject({ method: "GET", auth: null, url: `${SITE}/wp-json/` });
     const sec = await h.db.prepare("SELECT s.ciphertext, i.id FROM integration_secrets s JOIN integrations i ON i.id = s.integration_id WHERE s.organization_id = ? AND i.provider = 'wordpress'").bind(orgId).first<{ ciphertext: string; id: string }>();
-    expect(sec!.ciphertext).not.toContain("abcd");
+    expect(sec!.ciphertext).not.toMatch(/abcd ?EFGH/i);
     const opened = await decryptJson<{ user: string; pass: string; api: string }>(KEY, sec!.ciphertext, `wordpress:${orgId}:${sec!.id}`);
     expect(opened).toMatchObject({ user: "editora", api: `${SITE}/wp-json/` });
     // Bound to its organisation: the same ciphertext does not open under another org.

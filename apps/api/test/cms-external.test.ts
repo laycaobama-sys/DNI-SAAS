@@ -111,9 +111,9 @@ describe("Ghost publishing", () => {
     const r = await owner.post(`${O}/cms/ghost`, { apiUrl: `${GHOST}/ghost/`, adminKey: GHOST_KEY });
     expect(r.status, JSON.stringify(r.json)).toBe(201);
     expect(r.json.ghost).toMatchObject({ status: "connected", target: GHOST });
-    expect(JSON.stringify(r.json)).not.toContain("b2b2");
+    expect(JSON.stringify(r.json)).not.toContain(GHOST_KEY.split(":")[1]!.slice(0, 16));
     const sec = await h.db.prepare("SELECT s.ciphertext, i.id FROM integration_secrets s JOIN integrations i ON i.id = s.integration_id WHERE s.organization_id = ? AND i.provider = 'ghost'").bind(orgId).first<{ ciphertext: string; id: string }>();
-    expect(sec!.ciphertext).not.toContain("b2b2");
+    expect(sec!.ciphertext).not.toContain(GHOST_KEY.split(":")[1]!.slice(0, 16));
     expect(await decryptJson(KEY, sec!.ciphertext, `ghost:${orgId}:${sec!.id}`)).toMatchObject({ site: GHOST, key: GHOST_KEY });
 
     const id = await approvedArticle(owner, O);

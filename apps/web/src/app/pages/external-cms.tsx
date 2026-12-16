@@ -44,12 +44,7 @@ export function ExternalCmsCard({ orgId, contentId, kind, status, version }: { o
   const [ok, setOk] = useState<string | null>(null);
 
   if (!(WP_PUBLISHABLE_KINDS as readonly string[]).includes(kind)) return null;
-  if (res.error?.code === "plan_required")
-    return (
-      <Card title="Publicar en Ghost o con un webhook">
-        <p className="text-sm text-mute">Incluido desde el plan Starter: publica lo aprobado en Ghost o envíalo firmado a cualquier sistema (Webflow con Make o Zapier, n8n o tu propio servidor).</p>
-      </Card>
-    );
+  if (res.error?.code === "plan_required") return null; // not in this plan: nothing to show
   if (res.loading || !res.data) return null;
   const cur = res.data[tab];
   const conn = cur.connection;

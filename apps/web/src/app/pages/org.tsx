@@ -7,7 +7,7 @@ import { useApi } from "../lib/hooks";
 import { MODULES } from "../shell";
 import { AI_DAILY_REQUESTS, AI_IMAGES_DAILY, AI_USER_DAILY_REQUESTS, PLAN_PITCH, planIncludes } from "@dni/core/plan-access";
 import { UsageMeters, useUsage } from "../usage";
-import { PlanModulesTable } from "../planaccess";
+import { PlanModulesTable, usePlanAccess } from "../planaccess";
 import { Entitlements } from "./agency";
 import { Badge, Button, Card, EmptyState, ErrorState, Input, Notice, PageHeader, Select, Spinner, TextField } from "../ui";
 import { clearWantedPlan, GuaranteeCard, PlanPicker, SubscriptionPanel } from "./billing";
@@ -483,15 +483,15 @@ export function BillingPage() {
               <ul className="mt-3 flex-1 space-y-1 text-xs text-mute">
                 <li>{l.analysesPerMonth} auditorías/mes</li>
                 <li>{l.pagesPerCrawl} páginas por auditoría</li>
-                {l.articlesPerMonth !== undefined && <li>{l.articlesPerMonth} borradores de artículo con IA/mes</li>}
+                {l.articlesPerMonth !== undefined && <li>{l.articlesPerMonth} {l.articlesPerMonth === 1 ? "borrador" : "borradores"} de artículo con IA/mes</li>}
                 <li>{l.monthlyCredits} créditos/mes</li>
                 <li>
-                  {l.brands} web(s) · {l.seats >= 1000 ? "usuarios ilimitados" : `${l.seats} usuario(s)`}
+                  {l.brands} {l.brands === 1 ? "web" : "webs"} · {l.seats >= 1000 ? "usuarios ilimitados" : `${l.seats} ${l.seats === 1 ? "usuario" : "usuarios"}`}
                 </li>
                 {l.landingPages !== undefined && planIncludes(p.code, "landings") && <li>{l.landingPages} landings · {l.leadForms ?? 1} formularios</li>}
                 {l.automationRules !== undefined && planIncludes(p.code, "automations") && <li>{l.automationRules} reglas de automatización</li>}
                 {l.videoProjects !== undefined && planIncludes(p.code, "video") && <li>{l.videoProjects} proyectos de vídeo</li>}
-                {l.trackedPrompts !== undefined && planIncludes(p.code, "ai-visibility") && <li>{l.trackedPrompts} preguntas GEO</li>}
+                {l.trackedPrompts !== undefined && planIncludes(p.code, "ai-visibility") && <li>{l.trackedPrompts} seguimientos en IA (pregunta × motor)</li>}
                 {l.clientOrgs && planIncludes(p.code, "agency") ? <li>{l.clientOrgs} clientes (agencia) y marca blanca</li> : null}
                 <li>{AI_DAILY_REQUESTS[p.code as keyof typeof AI_DAILY_REQUESTS] ?? 10} consultas de IA al día ({AI_USER_DAILY_REQUESTS[p.code as keyof typeof AI_USER_DAILY_REQUESTS] ?? 10} por persona)</li>
                 {(AI_IMAGES_DAILY[p.code as keyof typeof AI_IMAGES_DAILY] ?? 0) > 0 && <li>{AI_IMAGES_DAILY[p.code as keyof typeof AI_IMAGES_DAILY]} imágenes con IA al día</li>}
@@ -572,8 +572,22 @@ const PROVIDER_STATUS: Record<string, { label: string; tone: "ok" | "warn" | "ne
   blocked_external_approval: { label: "Requiere aprobación externa", tone: "danger" },
 };
 
+/** Providers that only serve a module of some plans: they are listed when this organisation has that module. */
+const PROVIDER_MODULE: Record<string, string> = {
+  ga4: "analytics",
+  keywords: "keywords",
+  wordpress: "cms",
+  ghost: "cms",
+  cms_webhook: "cms",
+  meta_social: "social",
+  geo_monitor: "ai-visibility",
+  meta_ads: "ads",
+  google_ads: "ads",
+};
+
 export function IntegrationsPage() {
   const { orgId } = useParams();
+  const access = usePlanAccess(orgId);
   const { data, error, loading, reload } = useApi<any>(`/orgs/${orgId}/integrations`);
   return (
     <>
@@ -583,7 +597,7 @@ export function IntegrationsPage() {
         <Spinner />
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {data?.items.map((p: any) => (
+          {data?.items.filter((p: any) => !PROVIDER_MODULE[p.key] || access.bypass || access.includes(PROVIDER_MODULE[p.key]!)).map((p: any) => (
             <div key={p.key} className="rounded-2xl border border-line bg-surface p-5">
               <div className="flex items-start justify-between gap-2">
                 <div>
