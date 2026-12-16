@@ -37,6 +37,9 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => ENT[ch]!);
 const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{1,78}[a-z0-9])$/;
 const day = (iso: string) => new Date(iso).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Madrid" });
 
+/** Browser and results title: the brand goes after the headline only when the whole fits without being cut (65 characters). */
+export const pageTitle = (headline: string): string => (`${headline} · DNI Growth`.length <= 65 ? `${headline} · DNI Growth` : headline);
+
 /** URL slug from a title: ASCII, lowercase, hyphenated, 3–80 characters, cut on a word boundary. */
 export function blogSlug(title: string): string {
   const base = title
@@ -185,7 +188,7 @@ export function registerPublicBlog(app: Hono<AppEnv>) {
     const url = `${origin}/blog/${post.slug}`;
     const main = `<article class="post"><p class="blog-meta"><a href="/blog">← Blog</a> · <time datetime="${esc(post.published_at)}">${esc(day(post.published_at))}</time>${post.updated_at.slice(0, 10) !== post.published_at.slice(0, 10) ? ` · actualizado el <time datetime="${esc(post.updated_at)}">${esc(day(post.updated_at))}</time>` : ""}</p><h1>${esc(post.title)}</h1>${markdownToSafeHtml(bodyWithoutTitle(post.body_md))}<p class="blog-review">Escrito con ayuda de inteligencia artificial y contrastado con las fuentes que enlaza. DNI Growth autoriza su publicación y responde de su contenido. Ningún contenido garantiza posiciones en buscadores ni menciones en motores de IA.</p></article>`;
     const html = fill(tpl, {
-      title: `${post.title} · Blog de DNI Growth`,
+      title: pageTitle(post.title),
       description: post.description || "Artículo del blog de DNI Growth.",
       canonical: url,
       ogType: "article",

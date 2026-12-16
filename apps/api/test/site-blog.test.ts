@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blogDescription, blogSlug } from "../src/routes/site-blog";
+import { blogDescription, blogSlug, pageTitle } from "../src/routes/site-blog";
 import { createHarness } from "./helpers";
 
 /** Public blog at /blog fed by Content Studio (ADR 0020): only approved articles of the site's own org. */
@@ -34,6 +34,14 @@ const BODY = [
   "",
   "<script>alert('x')</script> [trampa](javascript:alert(1))",
 ].join("\n");
+
+describe("page title of a guide", () => {
+  it("adds the brand only when the whole title fits in the results", () => {
+    expect(pageTitle("Qué es llms.txt y si de verdad lo necesitas")).toBe("Qué es llms.txt y si de verdad lo necesitas · DNI Growth");
+    const long = "SEO local en España: guía para negocios con local o a domicilio";
+    expect(pageTitle(long)).toBe(long);
+  });
+});
 
 describe("public blog and dynamic sitemap", () => {
   it("serves an empty but working blog and a sitemap that lists it", async () => {
