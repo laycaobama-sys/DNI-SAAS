@@ -89,7 +89,7 @@ export async function activationFor(db: D1Database, orgId: string): Promise<Acti
     },
     {
       key: "analytics",
-      title: "Conecta Google Search Console o Analytics",
+      title: planIncludes(plan.code, "analytics") ? "Conecta Google Search Console o Analytics" : "Conecta Google Search Console",
       description: "Solo lectura. Así medimos con tus propios datos de Google si los cambios funcionan.",
       status: st("analytics", (analytics?.n ?? 0) > 0),
       href: `${base}/search-console`,
