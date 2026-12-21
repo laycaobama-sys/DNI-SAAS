@@ -39,5 +39,44 @@ function calculator() {
   form.addEventListener("submit", (e) => e.preventDefault());
 }
 
+interface Offer { base: number; pct: number; price: number; lowest30: number }
+interface Campaign { name: string; headline: string; theme: string; endsAt: number; plans: Record<string, { monthly: Offer; yearly: Offer }> }
+
+/** Campaña de temporada (Black Friday, Navidad…): aviso encima de los planes y precio del primer pago en cada uno. */
+async function campaign() {
+  const grids = document.querySelectorAll<HTMLElement>(".pp-grid, .plans");
+  if (!grids.length) return;
+  try {
+    const r = await fetch("/api/v1/public/campaign", { headers: { accept: "application/json" } });
+    if (!r.ok) return;
+    const c = ((await r.json()) as { campaign: Campaign | null }).campaign;
+    if (!c) return;
+    const eur = (n: number) => new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: n % 1 ? 2 : 0 }).format(n);
+    const until = new Date(c.endsAt - 1).toLocaleDateString("es-ES", { day: "numeric", month: "long", timeZone: "Europe/Madrid" });
+    for (const g of grids) {
+      const b = document.createElement("div");
+      b.className = `camp camp--${c.theme.replace(/[^a-z-]/g, "")}`;
+      b.setAttribute("role", "note");
+      const k = document.createElement("p"); k.className = "camp-k"; k.textContent = c.name;
+      const h = document.createElement("p"); h.className = "camp-h"; h.textContent = c.headline;
+      const n = document.createElement("p"); n.className = "camp-n"; n.textContent = `Solo en el primer pago. Termina el ${until}. Después, el precio de siempre.`;
+      b.append(k, h, n);
+      g.before(b);
+      for (const card of g.querySelectorAll<HTMLElement>("[data-plan]")) {
+        const o = c.plans[card.dataset.plan ?? ""];
+        if (!o || !o.monthly.pct) continue;
+        const line = document.createElement("p");
+        line.className = "camp-line";
+        const span = (cls: string, x: Offer) => { const s2 = document.createElement("span"); s2.className = cls; s2.textContent = `${c.name} −${x.pct} %: ${eur(x.price)}/mes el primer pago. Más bajo de los últimos 30 días: ${eur(x.lowest30)}/mes.`; return s2; };
+        line.append(span("pm", o.monthly), span("py", o.yearly));
+        card.querySelector(".price-note")?.after(line);
+      }
+    }
+  } catch {
+    /* sin campaña visible */
+  }
+}
+
 void paymentStatus();
+void campaign();
 calculator();

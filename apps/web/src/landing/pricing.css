@@ -55,3 +55,14 @@
 .pp details { border-bottom: 1px solid var(--line); padding: 14px 0; max-width: 860px; }
 .pp summary { cursor: pointer; font-weight: 600; }
 .pp details p { margin: 10px 0 0; }
+/* Campaña de temporada: la pinta pricing.ts solo si hay una en marcha */
+.camp { margin: 0 0 18px; padding: 18px 20px; border-radius: 18px; color: #fff; background: linear-gradient(100deg, #141a4a, #20306e 55%, #14304a); --camp: #9fd0ff; }
+.camp--black-friday { background: linear-gradient(100deg, #0b0b0f, #1c1710 55%, #0b0b0f); --camp: #e9c46a; }
+.camp--navidad { background: linear-gradient(100deg, #3b0d12, #5c1a1f 50%, #183a2a); --camp: #f4d58d; }
+.camp--rebajas { background: linear-gradient(100deg, #3a0f2e, #5b1b3d 55%, #2a1243); --camp: #ffb3c7; }
+.camp--verano { background: linear-gradient(100deg, #04384a, #0b5e6b 50%, #7a4b12); --camp: #ffd27a; }
+.camp p { margin: 0; }
+.camp-k { color: var(--camp); font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.camp-h { margin-top: 4px !important; font-size: clamp(18px, 2.4vw, 22px); font-weight: 650; line-height: 1.25; }
+.camp-n { margin-top: 4px !important; font-size: 13px; opacity: .78; }
+.camp-line { margin: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); font-size: 12.5px; line-height: 1.45; }

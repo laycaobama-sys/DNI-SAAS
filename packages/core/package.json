@@ -11,6 +11,7 @@
     "./features": "./src/features.ts",
     "./organic": "./src/organic.ts",
     "./pricing": "./src/pricing.ts",
+    "./campaign": "./src/campaign.ts",
     "./free-tools": "./src/free-tools.ts"
   },
   "scripts": {

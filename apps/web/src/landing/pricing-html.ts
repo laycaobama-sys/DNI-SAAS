@@ -30,7 +30,7 @@ const seePlan = (o: PlanOffer) => `<a class="see-plan" href="#por-dentro" data-s
 export function landingPlansHtml(): string {
   return PLAN_OFFERS.map(
     (o) =>
-      `<article class="plan${o.highlight ? " plan-featured" : ""} reveal" data-tilt><h3>${esc(o.name)}</h3>${priceBlock(o)}<p class="plan-tag">${esc(o.tagline)}</p>` +
+      `<article class="plan${o.highlight ? " plan-featured" : ""} reveal" data-tilt data-plan="${o.code}"><h3>${esc(o.name)}</h3>${priceBlock(o)}<p class="plan-tag">${esc(o.tagline)}</p>` +
       (o.trialDays > 0 ? `<p class="plan-trial">${o.trialDays} días de prueba gratis</p>` : "") +
       cta(o) +
       seePlan(o) +
@@ -42,7 +42,7 @@ export function landingPlansHtml(): string {
 export function pricingPlansHtml(): string {
   return PLAN_OFFERS.map(
     (o) =>
-      `<article class="pp-plan${o.highlight ? " pp-featured" : ""}" data-tilt>` +
+      `<article class="pp-plan${o.highlight ? " pp-featured" : ""}" data-tilt data-plan="${o.code}">` +
       (o.highlight ? `<p class="pp-badge">Recomendado</p>` : "") +
       `<h2 class="pp-name">${esc(o.name)}</h2><p class="pp-tag">${esc(o.tagline)}</p>${priceBlock(o)}` +
       (o.trialDays > 0 ? `<p class="plan-trial">${o.trialDays} días de prueba gratis · se pide tarjeta · avisamos antes de cobrar</p>` : "") +

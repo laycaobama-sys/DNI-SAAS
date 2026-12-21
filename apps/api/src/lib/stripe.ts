@@ -362,6 +362,8 @@ export interface CheckoutSpec {
   orgId: string;
   planCode: string;
   interval: string;
+  /** Cupón de una campaña de temporada: va en lugar de los códigos promocionales (Stripe no deja los dos). */
+  coupon?: string | null;
 }
 
 /** Everything a subscription checkout sends to Stripe except who pays (customer or email). */
@@ -378,7 +380,7 @@ export function checkoutParams(env: Env, s: CheckoutSpec): Params {
     cancel_url: `${back}cancel`,
     client_reference_id: s.orgId,
     locale: "es",
-    allow_promotion_codes: true,
+    ...(s.coupon ? { "discounts[0][coupon]": s.coupon, "metadata[campaign_coupon]": s.coupon } : { allow_promotion_codes: true }),
     billing_address_collection: "required",
     "tax_id_collection[enabled]": true,
     payment_method_collection: "always",

@@ -17,6 +17,7 @@ import {
 } from "@dni/core";
 import type { AppEnv, Deps, Env } from "../env";
 import { auditStmt } from "../lib/audit";
+import { activeCampaign, campaignCoupon, publicCampaign } from "../lib/campaign";
 import { creditBalance, ensureMonthlyGrant, getPlan, grantStmt, orgPlan } from "../lib/billing";
 import { ApiError, parseBody } from "../lib/http";
 import { emailHtml, mailMode, sendMail } from "../lib/mail";
@@ -187,11 +188,14 @@ billing.post("/billing/checkout", requireScope("billing:manage"), async (c) => {
   const trialDays = priceRow?.trial_days && sub?.provider !== "stripe" && !(await trialAlreadyUsed(db, t.orgId, t.userId)) ? priceRow.trial_days : 0;
   const tax = await taxConfig(c.env);
   const user = c.get("user")!;
+  // Campaña de temporada en marcha: descuento en el primer pago (con prueba gratis, en el primer cobro tras la prueba)
+  const camp = await activeCampaign(c.env);
+  const coupon = camp ? await campaignCoupon(c.env, c.get("deps"), camp, priceId, planCode, interval).catch(providerError("Stripe no pudo preparar el descuento. No se ha realizado ningún cargo.")) : null;
   const openCheckout = (customerId: string | null) =>
     stripeApi<{ id: string; url: string }>(c.env, c.get("deps"), "POST", "/checkout/sessions", {
-      ...checkoutParams(c.env, { priceId, trialDays, tax, orgId: t.orgId, planCode, interval }),
+      ...checkoutParams(c.env, { priceId, trialDays, tax, orgId: t.orgId, planCode, interval, coupon }),
       ...(customerId ? { customer: customerId, "customer_update[address]": "auto", "customer_update[name]": "auto" } : { customer_email: user.email }),
-    }, `checkout:${t.orgId}:${planCode}:${interval}:${customerId ? "c" : "n"}:${Math.floor(Date.now() / 600_000)}`);
+    }, `checkout:${t.orgId}:${planCode}:${interval}:${customerId ? "c" : "n"}:${coupon ?? ""}:${Math.floor(Date.now() / 600_000)}`);
   const session = await openCheckout(sub?.provider_customer_id ?? null)
     .catch((e: unknown) => {
       // The saved customer no longer exists in Stripe (deleted there, or created with test keys): start with a new one
@@ -218,7 +222,7 @@ billing.post("/billing/checkout", requireScope("billing:manage"), async (c) => {
       entityType: "subscription",
       // The Checkout Session id lets the reconciliation ask Stripe directly if its notification never arrives.
       entityId: session.id,
-      after: { planCode, interval, trialDays, sessionId: session.id, mode: stripeMode(c.env), tax: tax.mode },
+      after: { planCode, interval, trialDays, sessionId: session.id, mode: stripeMode(c.env), tax: tax.mode, ...(coupon ? { campaign: camp!.id, coupon } : {}) },
       requestId: c.get("requestId"),
     }),
   ]);
@@ -516,6 +520,12 @@ billing.post("/billing/guarantee/claim", requireScope("billing:manage"), async (
  * and an account Stripe allows to charge; the pricing page never claims more than this.
  */
 export const billingPublic = new Hono<AppEnv>();
+
+/** Campaña de temporada en marcha y su precio por plan (sin IVA), para la web. */
+billingPublic.get("/campaign", async (c) => {
+  c.header("cache-control", "public, max-age=60");
+  return c.json({ campaign: await publicCampaign(c.env) });
+});
 billingPublic.get("/pricing-status", async (c) => {
   const paymentsOpen = stripeMode(c.env) === "live" && billingAccess(c.env) === "open" && (await stripeReady(c.env));
   c.header("cache-control", "public, max-age=300");
