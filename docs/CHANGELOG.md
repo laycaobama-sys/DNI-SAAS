@@ -2,6 +2,12 @@
 
 Formato: fecha, versión desplegada en Cloudflare y cambios visibles. Las pruebas de cada entrada están en [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) y el estado del plan en [STATUS.md](STATUS.md).
 
+## 2026-12-29
+
+### Visitas que llegan de un anuncio propio — versión `fe792e84`
+- **Contador de anuncios:** las visitas con `utm_source=anuncio-…` cuentan como `ad_referral` en la analítica propia, sin cookies. Solo se guarda la etiqueta del anuncio y la página; cualquier otro origen se ignora.
+- Se ve en la consola de la plataforma como «Visita desde un anuncio» y sirve para saber qué anuncio trae auditorías y registros. Sin migración.
+
 ## 2026-12-16
 
 ### Datos reales de la IA de Google, vídeos por plan, portada 3D, Claude Sonnet preparado y 10 guías — versión `30f30ea0`

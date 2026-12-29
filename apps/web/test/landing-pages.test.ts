@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildLlmsFullTxt } from "@dni/core/features";
 import { SITE_PAGES } from "../../api/src/routes/site-blog";
-import { assistantFrom } from "../src/landing/referral";
+import { adFrom, assistantFrom } from "../src/landing/referral";
 
 const web = (p: string) => resolve(import.meta.dirname, "..", p);
 const PAGES = ["seo-con-ia", "geo-posicionar-en-chatgpt", "auditoria-seo-gratis", "seo-wordpress", "seo-shopify", "para-agencias", "sectores/clinicas", "sectores/despachos", "sectores/ecommerce", "sectores/restaurantes", "sectores/inmobiliarias", "sectores/reformas"];
@@ -64,6 +64,13 @@ describe("product and sector landing pages", () => {
     expect(assistantFrom("https://www.perplexity.ai/search/x", "")).toBe("perplexity");
     expect(assistantFrom("https://www.google.com/", "?utm_source=newsletter")).toBeNull();
     expect(assistantFrom("https://notchatgpt.com/", "")).toBeNull();
+  });
+
+  it("counts only our own labelled ads, and never sends anything but the label", () => {
+    expect(adFrom("?utm_source=anuncio-meta&utm_campaign=x")).toBe("meta");
+    expect(adFrom("?utm_source=ANUNCIO-Google")).toBe("google");
+    expect(adFrom("?utm_source=anuncio")).toBe("otro");
+    for (const q of ["", "?utm_source=google", "?utm_source=anuncio-a@b.es", "?utm_source=mianuncio-meta"]) expect(adFrom(q), q).toBeNull();
   });
 
   it("Shopify publishing is not sold as available", () => {

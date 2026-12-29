@@ -2,6 +2,9 @@
  * Counts visits that arrive from an AI assistant (own cookieless analytics, ADR 0021): only the assistant's
  * name and our own path are sent, never the full referrer or the question. Assistants that hide where the
  * visit comes from cannot be counted.
+ *
+ * It also counts visits from our own paid ads (?utm_source=anuncio-meta): only the ad's label is sent. The
+ * sign-ups an ad brings are read later by matching the daily visitor hash the server already keeps.
  */
 const ASSISTANTS: Array<[RegExp, string]> = [
   [/(^|\.)(chatgpt|openai)\.com$/, "chatgpt"],
@@ -26,10 +29,17 @@ export function assistantFrom(referrer: string, search: string): string | null {
   return null;
 }
 
+/** Label of our own ad («meta», «google»…) or null. Anything that is not one of our labels is ignored. */
+export function adFrom(search: string): string | null {
+  const m = /^anuncio(?:-([a-z0-9-]{1,24}))?$/.exec((new URLSearchParams(search).get("utm_source") ?? "").toLowerCase());
+  return m ? (m[1] ?? "otro") : null;
+}
+
 try {
-  const assistant = assistantFrom(document.referrer, location.search);
-  if (assistant) {
-    const body = JSON.stringify({ event: "ai_referral", path: location.pathname, props: { assistant } });
+  const ad = adFrom(location.search);
+  const assistant = ad ? null : assistantFrom(document.referrer, location.search);
+  if (ad || assistant) {
+    const body = JSON.stringify(ad ? { event: "ad_referral", path: location.pathname, props: { ad } } : { event: "ai_referral", path: location.pathname, props: { assistant } });
     if (!navigator.sendBeacon?.("/api/v1/public/events", new Blob([body], { type: "application/json" }))) {
       void fetch("/api/v1/public/events", { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: true }).catch(() => undefined);
     }

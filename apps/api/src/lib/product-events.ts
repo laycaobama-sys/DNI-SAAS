@@ -9,6 +9,7 @@ import { log, nowIso, uuid } from "./util";
  */
 export const PRODUCT_EVENTS = [
   "ai_referral",
+  "ad_referral",
   "audit_started",
   "audit_teaser_viewed",
   "signup",
@@ -29,6 +30,7 @@ export const isProductEvent = (v: unknown): v is ProductEvent => typeof v === "s
 /** Spanish labels and funnel stage for the platform console. Churn events are shown apart from the funnel. */
 export const PRODUCT_EVENT_INFO: Record<ProductEvent, { label: string; stage: "funnel" | "churn" }> = {
   ai_referral: { label: "Visita desde un asistente de IA", stage: "funnel" },
+  ad_referral: { label: "Visita desde un anuncio", stage: "funnel" },
   audit_started: { label: "Auditoría iniciada", stage: "funnel" },
   audit_teaser_viewed: { label: "Avance de auditoría visto", stage: "funnel" },
   signup: { label: "Registro", stage: "funnel" },
@@ -49,6 +51,7 @@ export const PRODUCT_EVENT_INFO: Record<ProductEvent, { label: string; stage: "f
  */
 export const INSTRUMENTED: Partial<Record<ProductEvent, string>> = {
   ai_referral: "navegador: enlace desde ChatGPT, Perplexity, Gemini, Copilot, Claude u otro asistente (los que no envían su dirección no se pueden contar)",
+  ad_referral: "navegador: enlace de un anuncio propio (utm_source=anuncio-…), solo el nombre del anuncio",
   audit_started: "servidor: auditoría gratuita sin cuenta y análisis creado en la app · navegador: portada sin conexión con la API",
   audit_teaser_viewed: "navegador: página /auditoria/{id} con el resultado",
   signup: "servidor: registro con correo o con Google",

@@ -1,6 +1,6 @@
 # Estado de implementación — DNI Growth
 
-Última actualización: 2026-12-16 · Producción: **https://dnigrowth.com** (Worker `dni-growth`, versión `30f30ea0`; workers.dev redirige con 301 a dnigrowth.com) · Workers Paid, sin servicios de pago adicionales ([verificación de la cuenta](CLOUDFLARE_ACCOUNT_VERIFICATION.md)).
+Última actualización: 2026-12-29 · Producción: **https://dnigrowth.com** (Worker `dni-growth`, versión `fe792e84`; workers.dev redirige con 301 a dnigrowth.com) · Workers Paid, sin servicios de pago adicionales ([verificación de la cuenta](CLOUDFLARE_ACCOUNT_VERIFICATION.md)).
 
 Leyenda:
 - **VERIFICADO EN PRODUCCIÓN**: probado contra la URL pública con una respuesta comprobable.
@@ -8,7 +8,9 @@ Leyenda:
 - **BLOQUEADO POR PERMISOS**: necesita una acción, clave o aceptación del titular.
 - **NO IMPLEMENTADO**.
 
-Pruebas automáticas: lint, typecheck, **707 tests** (core, API y web; 2 saltados), build y escaneo de secretos en verde el 2026-12-17 (`pnpm -s verify`, código de salida 0), desplegado como `30f30ea0`. La verificación en producción del 2026-12-16 (pagos, planes, Google, IA, portada y blog) está en [STATUS.md](STATUS.md).
+Contador de visitas de anuncios propios (`ad_referral`), 2026-12-29: **VERIFICADO EN PRODUCCIÓN** (el código publicado en `/auditoria-seo-gratis` reconoce la etiqueta). `pnpm -s verify` en verde: 712 tests, 2 saltados, build y escaneo de secretos.
+
+Pruebas automáticas del 2026-12-17: lint, typecheck, **707 tests** (core, API y web; 2 saltados), build y escaneo de secretos en verde el 2026-12-17 (`pnpm -s verify`, código de salida 0), desplegado como `30f30ea0`. La verificación en producción del 2026-12-16 (pagos, planes, Google, IA, portada y blog) está en [STATUS.md](STATUS.md).
 
 Verificación en producción del 2026-11-24 (Fase 2, sin sesión y sin crear cuentas): auditoría gratuita de dnigrowth.com desde el formulario de la portada → completada por la cola al primer intento (92/100); comparación con example.com (71/100); páginas públicas, cabeceras, protecciones y cron en verde. Detalle en la sección «Fase 2 · Activación».
 
