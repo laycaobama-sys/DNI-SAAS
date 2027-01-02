@@ -29,7 +29,8 @@ import { reports } from "./routes/reports";
 import { searchConsole } from "./routes/searchConsole";
 import { registerMcp } from "./routes/mcp";
 import { registerDemoMedia } from "./routes/demo-media";
-import { registerPublicBlog, siteBlog } from "./routes/site-blog";
+import { ajusta } from "./lib/ajustes";
+import { ENLACES, registerPublicBlog, siteBlog } from "./routes/site-blog";
 import { registerStatusPage } from "./routes/status-page";
 import { registerMetaPublic, social } from "./routes/social";
 import { cms } from "./routes/cms";
@@ -248,7 +249,7 @@ export function createApp(deps: Deps) {
     // The 404 page itself is never a 200 page.
     if (url.pathname === "/404" || url.pathname === "/404.html") return notFoundPage(c);
     const res = await fetchAsset(c.env.ASSETS, c.req.raw);
-    return res.status === 404 ? notFoundPage(c, res) : res;
+    return res.status === 404 ? notFoundPage(c, res) : ajusta(res, c.env.DB, url.pathname, ENLACES);
   });
 
   /**

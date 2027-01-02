@@ -378,6 +378,11 @@ Versiones `6f914e1f` (`/estado` y copias), `aec5e64b` (Meta), `a1038509` (WordPr
 | Perfil de marca revisado y confirmado | VERIFICADO EN PRODUCCIÓN | versión 2 confirmada: rechazados la variante de nombre con eslogan, 5 titulares H2 que no eran servicios y el teléfono; público, tono, objetivo «Leads / contactos» y afirmación prohibida «Garantizar posiciones en Google o menciones en motores de IA»; sin competidores inventados |
 | Avisos del perfil que ya se resolvieron | VERIFICADO SOLO EN LOCAL | el aviso «varias variantes del nombre» y «Información no encontrada» se ocultan cuando ya están resueltos (antes seguían visibles tras rechazar/rellenar) |
 
+## Conexión con el panel del estudio
+| Elemento | Estado | Prueba |
+|---|---|---|
+| Lectura de Search Console para las cuatro webs propias (`Buscadores`, sin ruta pública) y ajustes de páginas aprobados (`fabrica_ajustes`) | DESPLEGADO 2027-01-02 | 712 pruebas en verde; ADR 0032 |
+
 ## BLOQUEADO EXTERNO (no depende del código)
 Conexión de clientes a Search Console/Analytics (vídeo de verificación de Google), publicación y gasto real en Meta/Google Ads (aprobación de sus API), volúmenes y CPC de keywords (proveedor de pago), dominio propio por cliente (Cloudflare for SaaS, coste), avisos por WhatsApp (verificación de empresa en Meta y conversaciones de pago), 2FA/SSO para clientes (fase F8; la consola de plataforma ya tiene TOTP).
 

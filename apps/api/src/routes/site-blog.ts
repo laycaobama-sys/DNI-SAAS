@@ -2,6 +2,7 @@ import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { checkDraft, markdownToSafeHtml } from "@dni/core";
 import type { AppEnv } from "../env";
+import { ajusta, type Estilo } from "../lib/ajustes";
 import { auditStmt } from "../lib/audit";
 import { ApiError, assertUuid, notFound, parseBody } from "../lib/http";
 import { SITE_SECURITY_HEADERS } from "../lib/site-headers";
@@ -103,6 +104,16 @@ export function fill(tpl: string, p: { title: string; description: string; canon
     .replace(/(<main[^>]*data-blog-main[^>]*>)[\s\S]*?(<\/main>)/, `$1${p.main}$2`);
 }
 
+/** Related links approved in the studio panel (lib/ajustes.ts). */
+export const ENLACES: Estilo = {
+  enlace: (path, text) => `<li><a href="${path}">${text}</a></li>`,
+  bloque: (links) => `<section><h2>También te puede servir</h2><ul>${links}</ul></section>`,
+};
+
+/** Links to our own pages are normal links; the renderer marks every link as nofollow because it also renders customer drafts. */
+export const ownLinks = (html: string, origin: string) =>
+  html.replace(/<a href="([^"]+)" rel="noopener noreferrer nofollow">/g, (m, href: string) => ((href.startsWith("/") && !href.startsWith("//")) || href === origin || href.startsWith(`${origin}/`) ? `<a href="${href}">` : m));
+
 const publishedPosts = (db: D1Database, limit = 100) =>
   db
     .prepare("SELECT slug, title, description, published_at, updated_at FROM site_blog_posts WHERE status = 'published' ORDER BY published_at DESC LIMIT ?")
@@ -186,7 +197,7 @@ export function registerPublicBlog(app: Hono<AppEnv>) {
       return c.body(html, 404, { ...PAGE_HEADERS, "cache-control": "no-store" });
     }
     const url = `${origin}/blog/${post.slug}`;
-    const main = `<article class="post"><p class="blog-meta"><a href="/blog">← Blog</a> · <time datetime="${esc(post.published_at)}">${esc(day(post.published_at))}</time>${post.updated_at.slice(0, 10) !== post.published_at.slice(0, 10) ? ` · actualizado el <time datetime="${esc(post.updated_at)}">${esc(day(post.updated_at))}</time>` : ""}</p><h1>${esc(post.title)}</h1>${markdownToSafeHtml(bodyWithoutTitle(post.body_md))}<p class="blog-review">Escrito con ayuda de inteligencia artificial y contrastado con las fuentes que enlaza. DNI Growth autoriza su publicación y responde de su contenido. Ningún contenido garantiza posiciones en buscadores ni menciones en motores de IA.</p></article>`;
+    const main = `<article class="post"><p class="blog-meta"><a href="/blog">← Blog</a> · <time datetime="${esc(post.published_at)}">${esc(day(post.published_at))}</time>${post.updated_at.slice(0, 10) !== post.published_at.slice(0, 10) ? ` · actualizado el <time datetime="${esc(post.updated_at)}">${esc(day(post.updated_at))}</time>` : ""}</p><h1>${esc(post.title)}</h1>${ownLinks(markdownToSafeHtml(bodyWithoutTitle(post.body_md)), origin)}<p class="blog-review">Escrito con ayuda de inteligencia artificial y contrastado con las fuentes que enlaza. DNI Growth autoriza su publicación y responde de su contenido. Ningún contenido garantiza posiciones en buscadores ni menciones en motores de IA.</p></article>`;
     const html = fill(tpl, {
       title: pageTitle(post.title),
       description: post.description || "Artículo del blog de DNI Growth.",
@@ -209,7 +220,7 @@ export function registerPublicBlog(app: Hono<AppEnv>) {
         isPartOf: { "@id": `${origin}/blog#blog` },
       },
     });
-    return c.body(html, 200, { ...PAGE_HEADERS, "cache-control": "public, max-age=300" });
+    return ajusta(c.body(html, 200, { ...PAGE_HEADERS, "cache-control": "public, max-age=300" }), c.env.DB, `/blog/${slug}`, ENLACES);
   });
 
   app.get("/sitemap.xml", async (c) => {

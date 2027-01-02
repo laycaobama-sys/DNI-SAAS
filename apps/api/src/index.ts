@@ -20,6 +20,9 @@ import { publishDueSocialPosts } from "./lib/social-publish";
 import { guideMaintenance } from "./routes/guide";
 import { sendMonthlyReports } from "./lib/monthly-report";
 
+/** Read-only Search Console for the studio content engine: see buscadores.ts. */
+export { Buscadores } from "./buscadores";
+
 const deps: Deps = {
   fetchImpl: (...args) => fetch(...args),
   resolve: createDohResolver((...args) => fetch(...args)),
