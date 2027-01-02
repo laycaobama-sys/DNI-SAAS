@@ -123,7 +123,8 @@ export function demoVideosLd(siteUrl: string) {
     inLanguage: "es-ES",
     thumbnailUrl: `${siteUrl}/demo/${c}.webp`,
     contentUrl: `${siteUrl}/demo/${c}.mp4`,
-    uploadDate: demo.recordedAt,
+    // Google pide fecha y hora con zona horaria; la grabación solo guarda el día.
+    uploadDate: `${demo.recordedAt}T12:00:00+01:00`,
     duration: `PT${Math.round(demo.plans[c].duration)}S`,
     hasPart: DEMO_TEXT[c].steps.map(([name], k) => ({ "@type": "Clip", name, startOffset: Math.round(demo.plans[c].chapters[k]?.t ?? 0), endOffset: Math.round(demo.plans[c].chapters[k + 1]?.t ?? demo.plans[c].duration), url: `${siteUrl}/?plan=${c}&t=${Math.round(demo.plans[c].chapters[k]?.t ?? 0)}#por-dentro` })),
   }));

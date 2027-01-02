@@ -366,7 +366,7 @@ def ld(tool_name, desc, path, faq):
             "operatingSystem": "Cualquiera (navegador)",
             "inLanguage": "es-ES",
             "isAccessibleForFree": True,
-            "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
+            "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR", "availability": "https://schema.org/InStock"},
             "publisher": {"@type": "Organization", "@id": "__SITE_URL__/#org", "name": "DNI Growth", "url": "__SITE_URL__/"},
         },
         {

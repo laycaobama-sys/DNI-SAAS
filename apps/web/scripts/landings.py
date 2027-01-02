@@ -315,8 +315,8 @@ PAGES = [
     },
     {
         "path": "/sectores/reformas",
-        "title": "SEO para empresas de reformas e instaladores · DNI Growth",
-        "desc": "SEO para empresas de reformas: proyectos reales con fotos, páginas por servicio y zona sin copiar, presupuestos y reseñas. Auditoría gratis de tu web.",
+        "title": "SEO para empresas de reformas: qué hacer · DNI Growth",
+        "desc": "SEO para empresas de reformas paso a paso: qué páginas necesitas, cómo enseñar tus obras, la ficha de Google y si te conviene una agencia. Con auditoría gratis.",
         "h1": "SEO para empresas de reformas",
         "lead": "Quien busca «reforma de cocina en Alcalá» quiere ver trabajos reales, precios orientativos y saber que llegas a su zona. Tu web tiene que enseñarlo.",
         "sections": [
@@ -326,13 +326,75 @@ PAGES = [
         <li><strong>Zonas de trabajo con contenido propio.</strong> Crear cien páginas iguales cambiando el nombre del pueblo perjudica: mejor pocas páginas con proyectos reales de cada zona.</li>
         <li><strong>Formulario de presupuesto sencillo</strong> y teléfono visible en el móvil.</li>
       </ul>"""),
+            ("Qué páginas necesita la web de una empresa de reformas", """<p>Cada página responde a una búsqueda distinta. Si todo está en la portada, Google no sabe cuál enseñar.</p>
+      <div class="table-scroll"><table class="tool-table">
+        <thead><tr><th scope="col">Qué escribe la gente</th><th scope="col">Página que le responde</th><th scope="col">Qué no puede faltar</th></tr></thead>
+        <tbody>
+          <tr><td>reforma de baño en mi ciudad</td><td>Servicio: reforma de baños</td><td>qué incluye, plazo habitual y dos o tres baños que hayas hecho</td></tr>
+          <tr><td>cuánto cuesta reformar una cocina</td><td>Guía de precios</td><td>un rango con fecha, qué lo sube y qué lo baja</td></tr>
+          <tr><td>cambiar bañera por plato de ducha</td><td>Servicio pequeño y concreto</td><td>tiempo de obra, si hay que picar y fotos del antes</td></tr>
+          <tr><td>empresa de reformas cerca de mí</td><td>Ficha de Google y página de contacto</td><td>el mismo nombre, teléfono y zona en los dos sitios</td></tr>
+          <tr><td>opiniones de tu empresa</td><td>Página de obras terminadas</td><td>reseñas reales enlazadas a tu ficha de Google</td></tr>
+        </tbody>
+      </table></div>"""),
+            ("Cómo contar una obra para que traiga otra", """<p>Una galería de fotos sin texto no le dice nada a un buscador. Con cinco datos por obra, la misma foto trabaja:</p>
+      <ol>
+        <li><strong>Dónde y qué:</strong> «Reforma de baño de 4 m² en Alcalá de Henares». El barrio o el municipio, nunca la dirección del cliente.</li>
+        <li><strong>El problema:</strong> humedad, bañera incómoda, tuberías antiguas.</li>
+        <li><strong>Lo que hiciste</strong> y con qué materiales.</li>
+        <li><strong>Cuánto duró</strong>, en días de trabajo.</li>
+        <li><strong>Antes y después</strong>, con una frase que describa cada foto. Pide permiso al cliente para publicarlas.</li>
+      </ol>"""),
+            ("¿Agencia, por tu cuenta o con una herramienta?", """<p><strong>Una agencia</strong> compensa si no tienes tiempo y tu zona está muy disputada. Pide que te digan qué harán cada mes, que la web y la ficha de Google queden a tu nombre, y desconfía de quien garantice el primer puesto.</p>
+      <p><strong>Por tu cuenta</strong> puedes hacer lo que más pesa al principio: completar la ficha de Google, pedir reseñas al terminar cada obra y publicar tus trabajos.</p>
+      <p><strong>Con una herramienta</strong> como DNI Growth ves qué falla en tu web y en qué página, y preparas los textos para que los revises tú. No sustituye a tus obras ni a tus reseñas.</p>"""),
             ("Cómo ayuda DNI Growth", """<p>Auditoría con evidencia, borradores de páginas de servicio y de proyectos con revisión humana, publicación en WordPress, landing pages con formularios antispam y un CRM para que ningún presupuesto se quede sin respuesta.</p>"""),
         ],
         "faq": [
             ("¿Pongo precios en la web?", "Los rangos orientativos con la fecha y lo que incluyen ayudan a filtrar contactos y responden la pregunta que más se hace. Explica de qué depende el precio final."),
+            ("¿Cuánto tarda en notarse?", "Lo normal es contar en meses, no en semanas, y depende de tu zona y de la competencia. La ficha de Google suele moverse antes que la web. Nadie serio puede darte una fecha."),
+            ("¿Hago una página para cada pueblo donde trabajo?", "Solo si tienes algo propio que contar de ese sitio: una obra hecha allí, plazos o permisos distintos. Las páginas iguales con el nombre cambiado van contra las políticas de Google."),
         ],
     },
 ]
+
+
+# Lecturas del blog y herramientas que amplían cada página: así quien llega encuentra el siguiente paso.
+B = "/blog/"
+CHATGPT = (B + "como-aparecer-en-chatgpt-guia-practica-para-pymes", "Cómo aparecer en ChatGPT: guía para pymes")
+GEOSEO = (B + "geo-frente-a-seo-en-que-se-parecen-y-en-que-no", "GEO frente a SEO: en qué se parecen y en qué no")
+LOCAL = (B + "seo-local-en-espana-guia-para-negocios-con-local-o-zona-de-servicio", "SEO local para negocios con local o a domicilio")
+TECNICA = (B + "auditoria-seo-tecnica-paso-a-paso-sin-ser-programador", "Auditoría SEO técnica paso a paso")
+CONSOLA = (B + "google-search-console-para-principiantes-que-mirar-cada-semana", "Search Console: qué mirar cada semana")
+ELEGIR = (B + "como-elegir-una-herramienta-de-seo-con-ia-preguntas-antes-de-pagar", "Cómo elegir una herramienta de SEO con IA")
+DATOS = (B + "datos-estructurados-explicados-para-no-tecnicos", "Datos estructurados para no técnicos")
+SHOPIFY = (B + "seo-para-shopify-ocho-cosas-que-revisar-en-tu-tienda", "SEO para Shopify: ocho cosas que revisar")
+AEO = (B + "aeo-para-pymes-como-escribir-respuestas-que-los-buscadores-citan", "Cómo escribir respuestas que se citan")
+LLMS = (B + "que-es-llms-txt-y-si-de-verdad-lo-necesitas", "Qué es llms.txt y si lo necesitas")
+VISTA = ("/herramientas/vista-previa-google", "Vista previa de tu título en Google")
+ROTOS = ("/herramientas/comprobador-enlaces-rotos", "Comprobador de enlaces rotos")
+MAPA = ("/herramientas/comprobador-sitemap", "Comprobador de sitemap")
+ESQUEMA = ("/herramientas/generador-schema", "Generador de datos estructurados")
+VALOR = ("/herramientas/calculadora-valor-trafico", "Calculadora del valor de tu tráfico")
+RELATED = {
+    "/seo-con-ia": [ELEGIR, GEOSEO, VALOR],
+    "/geo-posicionar-en-chatgpt": [CHATGPT, GEOSEO, LLMS, AEO],
+    "/auditoria-seo-gratis": [TECNICA, CONSOLA, ROTOS],
+    "/seo-wordpress": [TECNICA, CONSOLA, MAPA],
+    "/seo-shopify": [SHOPIFY, DATOS, ROTOS],
+    "/para-agencias": [ELEGIR, CONSOLA, VALOR],
+    "/sectores/clinicas": [LOCAL, DATOS, VISTA],
+    "/sectores/despachos": [LOCAL, AEO, VISTA],
+    "/sectores/ecommerce": [SHOPIFY, DATOS, MAPA],
+    "/sectores/restaurantes": [LOCAL, CHATGPT, ESQUEMA],
+    "/sectores/inmobiliarias": [LOCAL, TECNICA, ROTOS],
+    "/sectores/reformas": [LOCAL, CONSOLA, VISTA],
+}
+
+
+def related(path):
+    items = "\n".join(f'        <li><a href="{u}">{html.escape(t)}</a></li>' for u, t in RELATED[path])
+    return f"      <h2>Para seguir</h2>\n      <ul>\n{items}\n      </ul>"
 
 
 def footer(current):
@@ -342,8 +404,6 @@ def footer(current):
 
 def ld(p, faq):
     crumbs = [{"@type": "ListItem", "position": 1, "name": "Inicio", "item": "__SITE_URL__/"}]
-    if p["path"].startswith("/sectores/"):
-        crumbs.append({"@type": "ListItem", "position": 2, "name": "Sectores", "item": "__SITE_URL__/sectores/clinicas"})
     crumbs.append({"@type": "ListItem", "position": len(crumbs) + 1, "name": p["h1"], "item": f"__SITE_URL__{p['path']}"})
     graph = [
         {
@@ -376,6 +436,7 @@ for p in PAGES:
       <div class="tool-faq">
 {faq_html}
       </div>
+{related(p["path"])}
 {HONEST}
 {CTA}"""
     out = HEAD.format(title=html.escape(p["title"]), desc=html.escape(p["desc"]), path=p["path"], ld=ld(p, p["faq"]), slug=p["path"].strip("/"), body=body, footer=footer(p["path"]))

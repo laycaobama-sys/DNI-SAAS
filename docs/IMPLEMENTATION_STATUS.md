@@ -20,6 +20,15 @@ Verificación en producción del 2026-11-23 (sesión de la administradora): **18
 
 Pruebas E2E en producción del 2026-11-18 con la cuenta verificada de la titular (organización propia, plan Free), ejecutadas desde el navegador contra https://dnigrowth.com; cada fila indica la respuesta observada.
 
+## SEO · 2 de enero de 2027
+
+Dato observado en Google Search Console (propiedad `dnigrowth.com`), del 3/12/2026 al 1/1/2027: 9 clics, 195 apariciones, posición media 52; 65 de 66 páginas guardadas por Google. La búsqueda con más apariciones es «seo para empresas de reformas» (45, posición 83).
+
+- **Real:** `/sectores/reformas` ampliada (qué páginas necesita la web, cómo contar una obra, agencia o herramienta y dos preguntas más).
+- **Real:** las 12 páginas de producto y sector enlazan a guías del blog y herramientas relacionadas (bloque «Para seguir»), también al artículo que Google aún no tenía.
+- **Real:** avisos de Google corregidos: hora y zona en la fecha del vídeo, disponibilidad en la oferta gratuita de las herramientas.
+- **Por medir:** comparar apariciones y posición de `/sectores/reformas` a partir del 1/2/2027. Nadie puede garantizar posiciones.
+
 ## Dominio, correo y plataforma
 
 | Funcionalidad | Estado | Prueba |
